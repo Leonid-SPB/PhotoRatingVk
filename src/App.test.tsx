@@ -5,23 +5,52 @@ import { parseLaunchParams } from './platform/launchParams';
 import { createMockVkBridge } from './platform/mockBridge';
 import { APP_CONFIG } from './config/constants';
 
-describe('App Phase 1 shell', () => {
-  it('initializes mock VK bridge, renders version and clean footer without cross-promo, and toggles language', async () => {
+describe('App Phase 4 workspace flows', () => {
+  it('initializes self target, builds rating on click, supports Top-10 select, language toggle, and clean footer', async () => {
     const launchParams = parseLaunchParams('?mock=1&vk_language=ru', '');
     const bridge = createMockVkBridge(100001);
 
     render(<App launchParams={launchParams} bridge={bridge} />);
 
     await waitFor(() => {
-      expect(screen.getByText('Готово к построению рейтинга')).toBeInTheDocument();
+      expect(screen.getByText('Алексей Смирнов')).toBeInTheDocument();
     });
 
     expect(screen.getByText(`v${APP_CONFIG.APP_VERSION}`)).toBeInTheDocument();
     expect(screen.queryByText(/Перенос Фото/i)).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Рейтинг!' }));
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Топ-10')).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Топ-10' }));
+    expect(screen.getByText(/Выбрано:/)).toHaveTextContent('10');
+
     fireEvent.click(screen.getByLabelText('Switch to English'));
     expect(screen.getByText('Photo Rating 3.0')).toBeInTheDocument();
-    expect(screen.getByText('Ready to build photo ratings')).toBeInTheDocument();
+  });
+
+  it('auto-resolves and auto-scans deep-link target from URL hash', async () => {
+    const launchParams = parseLaunchParams(
+      '?mock=1&vk_language=en',
+      '#uidGid=tproger&albumId=0&sort=comments',
+    );
+    const bridge = createMockVkBridge(100001);
+
+    render(<App launchParams={launchParams} bridge={bridge} />);
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Типичный программист')).toBeInTheDocument();
+        expect(screen.getByText('Top 10')).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 
   it('shows recoverable error screen when VKWebAppInit fails', async () => {
@@ -47,7 +76,7 @@ describe('App Phase 1 shell', () => {
 
     fireEvent.click(screen.getByText('Retry'));
     await waitFor(() => {
-      expect(screen.getByText('Ready to build photo ratings')).toBeInTheDocument();
+      expect(screen.getByText('Алексей Смирнов')).toBeInTheDocument();
     });
   });
 });
