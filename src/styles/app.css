@@ -1,0 +1,52 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  width: 100%;
+}
+
+.pr-main-col {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 12px 24px;
+}
+
+.pr-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pr-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 16px 12px 24px;
+  color: var(--vkui--color_text_secondary);
+  font-size: 13px;
+}
+
+.pr-footer a {
+  color: var(--vkui--color_text_link);
+  text-decoration: none;
+}
+
+.pr-footer a:hover {
+  text-decoration: underline;
+}
+
+.pr-version-tag {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
