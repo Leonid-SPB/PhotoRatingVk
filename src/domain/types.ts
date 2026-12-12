@@ -3,6 +3,18 @@ export type TopNLimit = 100 | 500 | 1000 | 'all';
 export type TargetEntityType = 'user' | 'community';
 export type CommunitySubtype = 'group' | 'page' | 'event';
 
+export type TaskType = 'rating_scan' | 'export';
+export type TaskStatus =
+  | 'idle'
+  | 'running'
+  | 'paused'
+  | 'completed'
+  | 'partial'
+  | 'aborted'
+  | 'failed';
+
+export type ScanSourceKind = 'regular' | 'wall' | 'profile' | 'saved' | 'single_album';
+
 export interface RatingTarget {
   ownerId: number;
   entityType: TargetEntityType;
@@ -15,6 +27,16 @@ export interface RatingTarget {
   isSelf?: boolean;
   isClosed?: boolean;
   canAccessClosed?: boolean;
+}
+
+export interface RecentTargetEntry {
+  ownerId: number;
+  entityType: TargetEntityType;
+  communitySubtype?: CommunitySubtype;
+  screenName: string;
+  title: string;
+  avatarUrl?: string;
+  lastUsedAt: number;
 }
 
 export interface ServiceAlbumToggles {
@@ -63,6 +85,49 @@ export interface PostScanFilter {
   dateTo: string | null;
   textQuery: string;
   albumId: number | null;
+}
+
+export interface UserPreferencesV1 {
+  version: 1;
+  language: 'auto' | 'ru' | 'en';
+  rankingMetric: RankingMetric;
+  topN: TopNLimit;
+  serviceAlbums: ServiceAlbumToggles;
+  preScanFilter: PreScanFilter;
+  postScanFilter: Pick<PostScanFilter, 'minLikes' | 'minComments' | 'minReposts'>;
+  welcomed: boolean;
+  ratedPromptDismissed: boolean;
+}
+
+export interface ScanPhaseState {
+  source: ScanSourceKind;
+  albumId?: number;
+  totalCount: number;
+  offset: number;
+  done: boolean;
+}
+
+export interface RatingScanCheckpoint {
+  id: string;
+  type: 'rating_scan';
+  status: 'running' | 'paused' | 'failed';
+  createdAt: number;
+  updatedAt: number;
+  target: RatingTarget;
+  albumId: 'all' | number;
+  albumTitle: string;
+  serviceAlbums: ServiceAlbumToggles;
+  metric: RankingMetric;
+  topN: TopNLimit;
+  preScanFilter: PreScanFilter;
+  phases: ScanPhaseState[];
+  totalPhotos: number;
+  scannedPhotos: number;
+  ratedPhotos: number;
+  currentMinScore: number;
+  wasServerPruned: boolean;
+  collectedPhotos: VkPhoto[];
+  seenPhotoKeys: string[];
 }
 
 export interface RatingResultSnapshot {
