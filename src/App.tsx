@@ -5,6 +5,8 @@ import {
   Banner,
   Button,
   ConfigProvider,
+  Div,
+  Footnote,
   Group,
   ModalRoot,
   Panel,
@@ -24,6 +26,7 @@ import {
   Icon28ErrorCircleOutline,
 } from '@vkontakte/icons';
 import { APP_CONFIG } from './config/constants';
+import { VkApiError } from './api/errors';
 import { FilterModal } from './components/controls/FilterModal';
 import { ScopeAndRankingBar } from './components/controls/ScopeAndRankingBar';
 import { AppFooter } from './components/help/AppFooter';
@@ -104,8 +107,10 @@ function resolveVkuiPlatform(vkPlatform: LaunchParams['vkPlatform']): PlatformTy
   return 'android';
 }
 
+type InitStage = 'connect' | 'directory' | 'albums';
+
 type InitState =
-  | { status: 'loading' }
+  | { status: 'loading'; stage?: InitStage }
   | { status: 'ready' }
   | { status: 'error'; message: string };
 
@@ -148,7 +153,10 @@ function PhotoRatingWorkspace({
     index: 0,
   });
   const [storyGenerating, setStoryGenerating] = useState(false);
+  const [loadingPartial, setLoadingPartial] = useState(false);
+  const [deepLinkLoading, setDeepLinkLoading] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const albumsAbortRef = useRef<AbortController | null>(null);
   const preferences = useRatingStore((s) => s.preferences);
 
   const grantedScopes = useRatingStore((s) => s.grantedScopes);
@@ -194,9 +202,18 @@ function PhotoRatingWorkspace({
     [t],
   );
 
+  useEffect(() => {
+    return () => {
+      albumsAbortRef.current?.abort();
+    };
+  }, []);
+
   const loadAlbumsForTarget = useCallback(
     async (target: RatingTarget, forceRefresh = false) => {
       if (!runtime) return;
+      albumsAbortRef.current?.abort();
+      albumsAbortRef.current = null;
+
       const store = useRatingStore.getState();
       const cached = !forceRefresh ? store.albumsCache[target.ownerId] : undefined;
       if (cached) {
@@ -204,17 +221,32 @@ function PhotoRatingWorkspace({
         return;
       }
 
+      const controller = new AbortController();
+      albumsAbortRef.current = controller;
       store.setAlbumsLoading(true);
       try {
         const raw = await runtime.endpoints.getAlbums(target.ownerId, {
           needSystem: true,
           ignoreAccessDenied: true,
+          signal: controller.signal,
         });
+        if (controller.signal.aborted) return;
         const sorted = sortAndFilterAlbums(raw, target.ownerId);
         useRatingStore.getState().setAlbumsState(target.ownerId, sorted);
       } catch (err) {
+        if (
+          controller.signal.aborted ||
+          (err instanceof VkApiError && err.kind === 'aborted') ||
+          (err instanceof Error && err.name === 'AbortError')
+        ) {
+          return;
+        }
         const msg = err instanceof Error ? err.message : String(err);
         useRatingStore.getState().setAlbumsState(target.ownerId, [], msg);
+      } finally {
+        if (albumsAbortRef.current === controller) {
+          albumsAbortRef.current = null;
+        }
       }
     },
     [runtime],
@@ -337,8 +369,13 @@ function PhotoRatingWorkspace({
 
       store.setBannerError(null);
 
-      const updatedRecent = await runtime.recentTargetsStore.record(store.recentTargets, target);
-      useRatingStore.getState().setRecentTargets(updatedRecent);
+      // Persist recent target asynchronously so TaskProgressCard appears immediately on click
+      void runtime.recentTargetsStore
+        .record(store.recentTargets, target)
+        .then((updatedRecent) => {
+          useRatingStore.getState().setRecentTargets(updatedRecent);
+        })
+        .catch(() => undefined);
 
       const outcome = await runRatingScan({
         endpoints: runtime.endpoints,
@@ -354,6 +391,8 @@ function PhotoRatingWorkspace({
         lang: language,
         resumeFromCheckpoint: override?.resumeFromCheckpoint,
         phaseLabelFn,
+        countingLabel: t('taskPhaseCounting'),
+        albumTitlesLabel: t('taskPhaseAlbumTitles'),
       });
 
       const remainingCheckpoints = await runtime.taskDb.listCheckpoints();
@@ -377,7 +416,7 @@ function PhotoRatingWorkspace({
   );
 
   // Sync VK Mini App URL hash when active target / scope / metric changes
-  const lastPublishedHashRef = useRef<string>('');
+  const publishedHashesRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (initState.status !== 'ready' || !activeTarget) return;
     const hash = buildDeepLinkHash({
@@ -387,7 +426,12 @@ function PhotoRatingWorkspace({
       dateFrom: preScanFilter.dateFrom,
       dateTo: preScanFilter.dateTo,
     });
-    lastPublishedHashRef.current = hash;
+    const recent = publishedHashesRef.current;
+    recent.add(hash);
+    if (recent.size > 24) {
+      const oldest = recent.values().next().value;
+      if (oldest !== undefined) recent.delete(oldest);
+    }
     void bridge.setLocation(hash);
   }, [
     bridge,
@@ -404,12 +448,37 @@ function PhotoRatingWorkspace({
     if (initState.status !== 'ready' || !runtime) return;
     return bridge.subscribeHashChange((rawHash) => {
       const normalized = rawHash.replace(/^#/, '').trim();
-      if (!normalized || normalized === lastPublishedHashRef.current) {
+      if (!normalized || publishedHashesRef.current.has(normalized)) {
         return;
       }
       const parsed = parseDeepLinkHash(normalized);
       if (!parsed.uidGid) return;
 
+      const canonical = buildDeepLinkHash({
+        uidGid: parsed.uidGid,
+        albumId: parsed.albumId ?? 'all',
+        sort: parsed.sort ?? undefined,
+        dateFrom: parsed.dateFrom,
+        dateTo: parsed.dateTo,
+      });
+      if (publishedHashesRef.current.has(canonical)) {
+        return;
+      }
+
+      const currentState = useRatingStore.getState();
+      const sameTarget =
+        currentState.activeTarget !== null &&
+        currentState.activeTarget.screenName.toLowerCase() === parsed.uidGid.toLowerCase();
+      const sameAlbum = currentState.selectedAlbumId === (parsed.albumId ?? 'all');
+      const sameSort = parsed.sort === null || currentState.rankingMetric === parsed.sort;
+      const sameDates =
+        (parsed.dateFrom ?? null) === (currentState.preScanFilter.dateFrom ?? null) &&
+        (parsed.dateTo ?? null) === (currentState.preScanFilter.dateTo ?? null);
+      if (sameTarget && sameAlbum && sameSort && sameDates) {
+        return;
+      }
+
+      setDeepLinkLoading(true);
       void runtime.endpoints
         .resolveTarget(parsed.uidGid)
         .then(async (resolved) => {
@@ -442,7 +511,10 @@ function PhotoRatingWorkspace({
             });
           }
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          setDeepLinkLoading(false);
+        });
     });
   }, [bridge, executeScan, hydrateTargetMetadata, initState.status, loadAlbumsForTarget, runtime]);
 
@@ -793,16 +865,21 @@ function PhotoRatingWorkspace({
   const handleShowPartialFromCheckpoint = useCallback(
     async (checkpoint: RatingScanCheckpoint) => {
       if (!runtime) return;
-      const partial = await buildPartialResultFromCheckpoint(
-        checkpoint,
-        runtime.endpoints,
-        useRatingStore.getState().albums,
-        language,
-      );
-      useRatingStore.getState().setActiveTarget(checkpoint.target);
-      useRatingStore.getState().setResultSnapshot(partial);
-      await runtime.taskDb.deleteCheckpoint(checkpoint.id);
-      useRatingStore.getState().setSavedCheckpoints(await runtime.taskDb.listCheckpoints());
+      setLoadingPartial(true);
+      try {
+        const partial = await buildPartialResultFromCheckpoint(
+          checkpoint,
+          runtime.endpoints,
+          useRatingStore.getState().albums,
+          language,
+        );
+        useRatingStore.getState().setActiveTarget(checkpoint.target);
+        useRatingStore.getState().setResultSnapshot(partial);
+        await runtime.taskDb.deleteCheckpoint(checkpoint.id);
+        useRatingStore.getState().setSavedCheckpoints(await runtime.taskDb.listCheckpoints());
+      } finally {
+        setLoadingPartial(false);
+      }
     },
     [runtime, language],
   );
@@ -911,7 +988,16 @@ function PhotoRatingWorkspace({
 
               {initState.status === 'loading' && (
                 <Group>
-                  <Placeholder icon={<Spinner size="l" />} title={t('loadingInit')} />
+                  <Placeholder
+                    icon={<Spinner size="l" />}
+                    title={
+                      initState.stage === 'directory'
+                        ? t('loadingDirectory')
+                        : initState.stage === 'albums'
+                          ? t('loadingAlbums')
+                          : t('loadingInit')
+                    }
+                  />
                 </Group>
               )}
 
@@ -933,10 +1019,23 @@ function PhotoRatingWorkspace({
 
               {initState.status === 'ready' && (
                 <>
+                  {deepLinkLoading && (
+                    <Group>
+                      <Div className="pr-inline-status-bar" role="status" aria-live="polite">
+                        <Spinner size="s" />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <Footnote>{t('loadingTarget')}</Footnote>
+                          <div className="pr-indeterminate-bar" style={{ marginTop: 4 }} />
+                        </div>
+                      </Div>
+                    </Group>
+                  )}
+
                   {!isBusy && savedCheckpoints.length > 0 && (
                     <ResumeCheckpointBanner
                       checkpoints={savedCheckpoints}
                       disabled={isBusy}
+                      loadingPartial={loadingPartial}
                       onResume={(cp) => void executeScan({ resumeFromCheckpoint: cp })}
                       onShowPartial={(cp) => void handleShowPartialFromCheckpoint(cp)}
                       onDiscard={(id) => void handleDiscardCheckpoint(id)}
@@ -1325,6 +1424,7 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
         store.setDirectoryData({ recentTargets: recent });
         store.setSavedCheckpoints(checkpoints);
 
+        setInitState({ status: 'loading', stage: 'directory' });
         const currentUserId = launchParams.vkUserId ?? 100001;
         const [selfTarget, friendsList, communitiesList] = await Promise.all([
           rt.endpoints.getUser(currentUserId, {}, true).catch(() => null),
@@ -1358,6 +1458,7 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
         if (cancelled) return;
 
         if (initialTarget) {
+          setInitState({ status: 'loading', stage: 'albums' });
           useRatingStore.getState().setActiveTarget(initialTarget);
           const rawAlbums = await rt.endpoints
             .getAlbums(initialTarget.ownerId, { needSystem: true, ignoreAccessDenied: true })

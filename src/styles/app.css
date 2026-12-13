@@ -282,6 +282,57 @@ body,
   gap: 8px;
 }
 
+.pr-task-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pr-indeterminate-bar {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--vkui--color_track_background, rgba(0, 28, 61, 0.08));
+}
+
+.pr-indeterminate-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 40%;
+  border-radius: 999px;
+  background: var(--vkui--color_background_accent_themed, #2688eb);
+  animation: pr-indeterminate-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes pr-indeterminate-slide {
+  0% {
+    left: -40%;
+    width: 35%;
+  }
+  50% {
+    left: 35%;
+    width: 45%;
+  }
+  100% {
+    left: 105%;
+    width: 35%;
+  }
+}
+
+.pr-inline-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 0 !important;
+  padding-bottom: 8px !important;
+  color: var(--vkui--color_text_secondary);
+}
+
 /* Stats, Filter Chips & Selection Toolbar */
 .pr-stats-toolbar {
   display: flex;

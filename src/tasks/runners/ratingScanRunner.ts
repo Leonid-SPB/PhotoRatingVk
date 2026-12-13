@@ -55,6 +55,8 @@ export interface RunRatingScanOptions {
   initialChunksPerExecute?: number;
   resumeFromCheckpoint?: RatingScanCheckpoint;
   phaseLabelFn?: (source: ScanSourceKind) => string;
+  countingLabel?: string;
+  albumTitlesLabel?: string;
 }
 
 function defaultPhaseLabel(source: ScanSourceKind): string {
@@ -130,6 +132,8 @@ export async function runRatingScan(
     lang = 'ru',
     resumeFromCheckpoint,
     phaseLabelFn = defaultPhaseLabel,
+    countingLabel = lang === 'ru' ? 'Подсчёт фотографий' : 'Counting photos',
+    albumTitlesLabel = lang === 'ru' ? 'Загрузка названий альбомов' : 'Loading album titles',
   } = options;
 
   const ownerId = target.ownerId;
@@ -143,7 +147,9 @@ export async function runRatingScan(
   const { snapshot, data } = await taskEngine.runTask<RatingResultSnapshot>({
     id: resumeFromCheckpoint?.id,
     type: 'rating_scan',
-    label: phaseLabelFn(albumId === 'all' ? 'regular' : 'single_album'),
+    label: resumeFromCheckpoint
+      ? phaseLabelFn(albumId === 'all' ? 'regular' : 'single_album')
+      : countingLabel,
     total: resumeFromCheckpoint?.totalPhotos ?? 0,
     run: async (ctx) => {
       let phases: ScanPhaseState[];
@@ -178,6 +184,12 @@ export async function runRatingScan(
         seenKeys = new Set<string>();
 
         if (albumId !== 'all') {
+          ctx.reportProgress({
+            processed: 0,
+            total: 0,
+            ratedCount: 0,
+            label: countingLabel,
+          });
           const cnt = await endpoints.getAlbumPhotoCount(ownerId, albumId, {
             signal: ctx.signal,
             ignoreAccessDenied: true,
@@ -190,6 +202,12 @@ export async function runRatingScan(
             done: cnt === 0,
           });
         } else {
+          ctx.reportProgress({
+            processed: 0,
+            total: 0,
+            ratedCount: 0,
+            label: `${countingLabel}: ${phaseLabelFn('regular')}`,
+          });
           const regularCount = await endpoints.getAllRegularPhotosCount(ownerId, {
             signal: ctx.signal,
             ignoreAccessDenied: true,
@@ -202,6 +220,12 @@ export async function runRatingScan(
           });
 
           if (serviceAlbums.wall) {
+            ctx.reportProgress({
+              processed: 0,
+              total: phases.reduce((sum, p) => sum + p.totalCount, 0),
+              ratedCount: 0,
+              label: `${countingLabel}: ${phaseLabelFn('wall')}`,
+            });
             const wallCount = await endpoints.getAlbumPhotoCount(ownerId, 'wall', {
               signal: ctx.signal,
               ignoreAccessDenied: true,
@@ -215,6 +239,12 @@ export async function runRatingScan(
           }
 
           if (serviceAlbums.profile) {
+            ctx.reportProgress({
+              processed: 0,
+              total: phases.reduce((sum, p) => sum + p.totalCount, 0),
+              ratedCount: 0,
+              label: `${countingLabel}: ${phaseLabelFn('profile')}`,
+            });
             const profileCount = await endpoints.getAlbumPhotoCount(ownerId, 'profile', {
               signal: ctx.signal,
               ignoreAccessDenied: true,
@@ -228,6 +258,12 @@ export async function runRatingScan(
           }
 
           if (serviceAlbums.saved && !isCommunity) {
+            ctx.reportProgress({
+              processed: 0,
+              total: phases.reduce((sum, p) => sum + p.totalCount, 0),
+              ratedCount: 0,
+              label: `${countingLabel}: ${phaseLabelFn('saved')}`,
+            });
             const savedCount = await endpoints.getAlbumPhotoCount(ownerId, 'saved', {
               signal: ctx.signal,
               ignoreAccessDenied: true,
@@ -433,6 +469,15 @@ export async function runRatingScan(
       }
 
       const isPartial = ctx.isPartialStopRequested() && phases.some((p) => !p.done);
+
+      if (collectedPhotos.length > 0) {
+        ctx.reportProgress({
+          processed: scannedPhotos,
+          total: Math.max(totalPhotos, scannedPhotos),
+          ratedCount: ratedPhotos,
+          label: albumTitlesLabel,
+        });
+      }
 
       const albumTitleMap = await buildAlbumTitleMap(
         knownAlbums,

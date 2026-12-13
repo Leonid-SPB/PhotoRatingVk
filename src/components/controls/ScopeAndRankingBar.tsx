@@ -10,6 +10,7 @@ import {
   IconButton,
   Input,
   Select,
+  Spinner,
 } from '@vkontakte/vkui';
 import {
   Icon20RefreshOutline,
@@ -138,12 +139,12 @@ export function ScopeAndRankingBar({
               />
             </div>
             <IconButton
-              label={t('albumRefreshTitle')}
-              title={t('albumRefreshTitle')}
+              label={albumsLoading ? t('loadingAlbums') : t('albumRefreshTitle')}
+              title={albumsLoading ? t('loadingAlbums') : t('albumRefreshTitle')}
               disabled={busy || albumsLoading || !target}
               onClick={onRefreshAlbums}
             >
-              <Icon20RefreshOutline />
+              {albumsLoading ? <Spinner size="s" /> : <Icon20RefreshOutline />}
             </IconButton>
           </div>
         </FormItem>
@@ -185,6 +186,16 @@ export function ScopeAndRankingBar({
           </Button>
         </Div>
       </div>
+
+      {albumsLoading && (
+        <Div className="pr-inline-status-bar" role="status" aria-live="polite">
+          <Spinner size="s" />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Footnote>{t('loadingAlbums')}</Footnote>
+            <div className="pr-indeterminate-bar" style={{ marginTop: 4 }} />
+          </div>
+        </Div>
+      )}
 
       <Div className="pr-options-toggle-row">
         <Button

@@ -1,6 +1,6 @@
 export const APP_CONFIG = {
   APP_ID: 54931713,
-  APP_VERSION: '3.0.4',
+  APP_VERSION: '3.0.5',
   APP_URL: 'https://vk.ru/app54931713',
   SUPPORT_GROUP_URL: 'https://vk.ru/club45558877',
   AUTHOR_URL: 'https://vk.ru/id105876',

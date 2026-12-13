@@ -1,4 +1,4 @@
-import { Button, Div, Footnote, Group, Progress, Text } from '@vkontakte/vkui';
+import { Button, Div, Footnote, Group, Progress, Spinner, Text } from '@vkontakte/vkui';
 import {
   Icon20CancelCircleOutline,
   Icon20CheckCircleOutline,
@@ -57,22 +57,33 @@ export function TaskProgressCard({
                 : t('taskStatusPaused')
         : t('taskStatusFailed');
 
+  const isIndeterminate = isRunning && snapshot.total === 0;
+
   return (
     <Group>
       <Div className="pr-task-card">
         <div className="pr-task-head">
           <div>
-            <Text weight="2">
-              {snapshot.label} — {statusText}
-            </Text>
+            <div className="pr-task-title-row">
+              {isRunning && <Spinner size="s" />}
+              <Text weight="2">
+                {snapshot.label} — {statusText}
+              </Text>
+            </div>
             <Footnote className="pr-muted">
-              {snapshot.processed} / {snapshot.total} ({snapshot.percent}%)
-              {snapshot.ratedCount > 0
-                ? ` · ${t('taskRatedFoundLabel')}: ${snapshot.ratedCount}`
-                : ''}
-              {isRunning && snapshot.etaSeconds !== null
-                ? ` · ${t('taskEtaLabel')}: ${formatEta(snapshot.etaSeconds)}`
-                : ''}
+              {isIndeterminate ? (
+                t('taskPreparingProgress')
+              ) : (
+                <>
+                  {snapshot.processed} / {snapshot.total} ({snapshot.percent}%)
+                  {snapshot.ratedCount > 0
+                    ? ` · ${t('taskRatedFoundLabel')}: ${snapshot.ratedCount}`
+                    : ''}
+                  {isRunning && snapshot.etaSeconds !== null
+                    ? ` · ${t('taskEtaLabel')}: ${formatEta(snapshot.etaSeconds)}`
+                    : ''}
+                </>
+              )}
             </Footnote>
           </div>
 
@@ -126,7 +137,11 @@ export function TaskProgressCard({
         </div>
 
         <div style={{ marginTop: 10 }}>
-          <Progress value={snapshot.percent} />
+          {isIndeterminate ? (
+            <div className="pr-indeterminate-bar" role="progressbar" aria-label={snapshot.label} />
+          ) : (
+            <Progress value={snapshot.percent} />
+          )}
         </div>
 
         {snapshot.status === 'failed' && snapshot.errorMessage && (

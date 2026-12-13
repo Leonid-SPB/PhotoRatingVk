@@ -235,4 +235,35 @@ describe('RatingScanRunner', () => {
     expect(run.status).toBe('completed');
     expect(run.result?.scannedPhotosCount).toBe(22);
   });
+
+  it('reports counting and album-title enrichment stage labels during scan', async () => {
+    const { endpoints, taskEngine } = createHarness(100001);
+    const seenLabels: string[] = [];
+    const unsub = taskEngine.subscribe((snap) => {
+      if (snap.label && seenLabels[seenLabels.length - 1] !== snap.label) {
+        seenLabels.push(snap.label);
+      }
+    });
+
+    const run = await runRatingScan({
+      endpoints,
+      taskEngine,
+      target: SELF_TARGET,
+      albumId: 'all',
+      albumTitle: 'All albums',
+      knownAlbums: [],
+      serviceAlbums: { wall: true, profile: false, saved: false },
+      metric: 'engagement',
+      topN: 500,
+      preScanFilter: { dateFrom: null, dateTo: null },
+      lang: 'en',
+      countingLabel: 'Counting photos',
+      albumTitlesLabel: 'Loading album titles',
+    });
+    unsub();
+
+    expect(run.status).toBe('completed');
+    expect(seenLabels.some((l) => l.startsWith('Counting photos'))).toBe(true);
+    expect(seenLabels).toContain('Loading album titles');
+  });
 });

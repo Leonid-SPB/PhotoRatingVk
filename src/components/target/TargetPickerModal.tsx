@@ -65,6 +65,16 @@ export function TargetPickerModal({
   const [linkInput, setLinkInput] = useState('');
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
+  const [grantingScope, setGrantingScope] = useState<'friends' | 'groups' | null>(null);
+
+  const handleRequestScope = async (scope: 'friends' | 'groups') => {
+    setGrantingScope(scope);
+    try {
+      await onGrantScope(scope);
+    } finally {
+      setGrantingScope(null);
+    }
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -194,8 +204,13 @@ export function TargetPickerModal({
                 <Placeholder
                   title={t('targetGrantFriendsTitle')}
                   action={
-                    <Button size="m" onClick={() => void onGrantScope('friends')}>
-                      {t('targetGrantBtn')}
+                    <Button
+                      size="m"
+                      disabled={grantingScope !== null}
+                      before={grantingScope === 'friends' ? <Spinner size="s" /> : undefined}
+                      onClick={() => void handleRequestScope('friends')}
+                    >
+                      {grantingScope === 'friends' ? t('targetLoadingList') : t('targetGrantBtn')}
                     </Button>
                   }
                 >
@@ -234,8 +249,13 @@ export function TargetPickerModal({
                 <Placeholder
                   title={t('targetGrantGroupsTitle')}
                   action={
-                    <Button size="m" onClick={() => void onGrantScope('groups')}>
-                      {t('targetGrantBtn')}
+                    <Button
+                      size="m"
+                      disabled={grantingScope !== null}
+                      before={grantingScope === 'groups' ? <Spinner size="s" /> : undefined}
+                      onClick={() => void handleRequestScope('groups')}
+                    >
+                      {grantingScope === 'groups' ? t('targetLoadingList') : t('targetGrantBtn')}
                     </Button>
                   }
                 >
