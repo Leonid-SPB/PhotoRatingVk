@@ -125,6 +125,7 @@ export const ru = {
 
   // Stats, Filters & Selection
   statsScanned: 'Просканировано',
+  statsScannedShort: 'Всего',
   statsRated: 'С рейтингом',
   statsShown: 'Показано',
   minThresholdLabel: 'Рейтинг ≥',

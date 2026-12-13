@@ -127,6 +127,7 @@ export const en: Record<TranslationKey, string> = {
 
   // Stats, Filters & Selection
   statsScanned: 'Scanned',
+  statsScannedShort: 'Scanned',
   statsRated: 'Rated',
   statsShown: 'Shown',
   minThresholdLabel: 'Rating ≥',

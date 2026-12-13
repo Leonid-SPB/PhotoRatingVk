@@ -449,6 +449,22 @@ body,
   color: var(--vkui--color_text_secondary);
 }
 
+.pr-stats-pills--android {
+  width: 100%;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pr-stats-pills--android > * {
+  white-space: nowrap;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pr-toolbar-controls {
   display: flex;
   flex-wrap: wrap;
@@ -460,6 +476,18 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.pr-threshold-input {
+  width: 62px;
+  --vkui--size_field_height--regular: var(--vkui--size_button_small_height--regular, 30px);
+  --vkui--size_field_height--compact: var(--vkui--size_button_small_height--compact, 28px);
+}
+
+.pr-threshold-input .vkuiInput__el {
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .pr-filter-chips-bar {

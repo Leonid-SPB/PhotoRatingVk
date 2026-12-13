@@ -1231,6 +1231,7 @@ function PhotoRatingWorkspace({
                       reverseOrder={reverseOrder}
                       postScanFilter={postScanFilter}
                       busy={isBusy}
+                      isAndroid={isAndroid}
                       onChangeMinThreshold={handleMinThresholdChange}
                       onChangeFilter={handlePostScanFilterChange}
                       onResetFilters={handleResetPostScanFilter}

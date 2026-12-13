@@ -14,6 +14,7 @@ interface StatsAndToolbarProps {
   reverseOrder: boolean;
   postScanFilter: PostScanFilter;
   busy: boolean;
+  isAndroid?: boolean;
   onChangeMinThreshold: (value: number | null) => void;
   onChangeFilter: (patch: Partial<PostScanFilter>) => void;
   onResetFilters: () => void;
@@ -34,6 +35,7 @@ export function StatsAndToolbar({
   reverseOrder,
   postScanFilter,
   busy,
+  isAndroid = false,
   onChangeMinThreshold,
   onChangeFilter,
   onResetFilters,
@@ -155,10 +157,12 @@ export function StatsAndToolbar({
       )}
 
       <Div className="pr-stats-toolbar">
-        <div className="pr-stats-pills">
+        <div className={`pr-stats-pills${isAndroid ? ' pr-stats-pills--android' : ''}`}>
           <Footnote>
-            {t('statsScanned')}: <strong>{snapshot.scannedPhotosCount}</strong> /{' '}
-            {snapshot.totalPhotosInScope}
+            {t(isAndroid ? 'statsScannedShort' : 'statsScanned')}:{' '}
+            <strong>{snapshot.scannedPhotosCount}</strong>
+            {snapshot.scannedPhotosCount !== snapshot.totalPhotosInScope &&
+              ` / ${snapshot.totalPhotosInScope}`}
           </Footnote>
           <Footnote>
             {t('statsRated')}: <strong>{snapshot.ratedPhotosCount}</strong>
@@ -172,7 +176,7 @@ export function StatsAndToolbar({
           {displayMetric !== 'date' && (
             <label className="pr-threshold-field" title={t('tooltipMinThreshold')}>
               <Footnote>{t('minThresholdLabel')}</Footnote>
-              <div style={{ width: 88 }}>
+              <div className="pr-threshold-input">
                 <Input
                   type="number"
                   min={0}
