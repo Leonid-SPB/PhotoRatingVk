@@ -58,19 +58,22 @@ export function TaskProgressCard({
         : t('taskStatusFailed');
 
   const isIndeterminate = isRunning && snapshot.total === 0;
+  const fullTitle = `${snapshot.label} — ${statusText}`;
 
   return (
     <Group>
       <Div className="pr-task-card">
         <div className="pr-task-head">
-          <div>
-            <div className="pr-task-title-row">
-              {isRunning && <Spinner size="s" />}
-              <Text weight="2">
-                {snapshot.label} — {statusText}
+          <div className="pr-task-info">
+            <div className="pr-task-title-row" title={fullTitle}>
+              <span className="pr-task-spinner-slot" aria-hidden="true">
+                {isRunning ? <Spinner size="s" /> : null}
+              </span>
+              <Text weight="2" className="pr-task-title-text">
+                {fullTitle}
               </Text>
             </div>
-            <Footnote className="pr-muted">
+            <Footnote className="pr-muted pr-task-meta">
               {isIndeterminate ? (
                 t('taskPreparingProgress')
               ) : (
@@ -87,41 +90,30 @@ export function TaskProgressCard({
             </Footnote>
           </div>
 
-          <div className="pr-inline-actions">
-            {isRunning && (
+          {isActive && (
+            <div className="pr-task-actions">
               <Button
                 size="s"
-                mode="secondary"
-                before={<Icon20PauseCircle />}
-                title={t('tooltipPauseScan')}
-                onClick={onPause}
+                className="pr-task-pause-btn"
+                mode={isPaused ? 'primary' : 'secondary'}
+                before={isPaused ? <Icon20PlayCircle /> : <Icon20PauseCircle />}
+                title={isPaused ? t('tooltipResumeScan') : t('tooltipPauseScan')}
+                onClick={isPaused ? onResume : onPause}
               >
-                {t('taskPauseBtn')}
+                {isPaused ? t('taskResumeBtn') : t('taskPauseBtn')}
               </Button>
-            )}
-            {isPaused && (
-              <Button
-                size="s"
-                mode="primary"
-                before={<Icon20PlayCircle />}
-                title={t('tooltipResumeScan')}
-                onClick={onResume}
-              >
-                {t('taskResumeBtn')}
-              </Button>
-            )}
-            {isActive && snapshot.type === 'rating_scan' && snapshot.processed > 0 && (
-              <Button
-                size="s"
-                mode="secondary"
-                before={<Icon20CheckCircleOutline />}
-                title={t('tooltipStopPartial')}
-                onClick={onStopWithPartial}
-              >
-                {t('taskStopPartialBtn')}
-              </Button>
-            )}
-            {isActive && (
+              {snapshot.type === 'rating_scan' && (
+                <Button
+                  size="s"
+                  mode="secondary"
+                  disabled={snapshot.processed === 0}
+                  before={<Icon20CheckCircleOutline />}
+                  title={t('tooltipStopPartial')}
+                  onClick={onStopWithPartial}
+                >
+                  {t('taskStopPartialBtn')}
+                </Button>
+              )}
               <Button
                 size="s"
                 appearance="negative"
@@ -132,8 +124,8 @@ export function TaskProgressCard({
               >
                 {t('taskDiscardBtn')}
               </Button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div style={{ marginTop: 10 }}>

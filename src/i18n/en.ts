@@ -102,7 +102,7 @@ export const en: Record<TranslationKey, string> = {
   taskPhaseSaved: 'Saved photos',
   taskPhaseSingleAlbum: 'Selected album',
   taskPhaseCounting: 'Counting photos',
-  taskPhaseAlbumTitles: 'Loading album titles',
+  taskPhaseAlbumTitles: 'Album titles',
   taskPreparingProgress: 'Fetching data from VK…',
   taskStatusRunning: 'Scanning',
   taskStatusPaused: 'Paused',

@@ -100,7 +100,7 @@ export const ru = {
   taskPhaseSaved: 'Сохранённые фото',
   taskPhaseSingleAlbum: 'Выбранный альбом',
   taskPhaseCounting: 'Подсчёт фотографий',
-  taskPhaseAlbumTitles: 'Загрузка названий альбомов',
+  taskPhaseAlbumTitles: 'Названия альбомов',
   taskPreparingProgress: 'Запрос данных у ВКонтакте…',
   taskStatusRunning: 'Сканирование',
   taskStatusPaused: 'На паузе',

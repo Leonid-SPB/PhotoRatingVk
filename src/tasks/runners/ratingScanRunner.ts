@@ -206,7 +206,7 @@ export async function runRatingScan(
             processed: 0,
             total: 0,
             ratedCount: 0,
-            label: `${countingLabel}: ${phaseLabelFn('regular')}`,
+            label: countingLabel,
           });
           const regularCount = await endpoints.getAllRegularPhotosCount(ownerId, {
             signal: ctx.signal,
@@ -224,7 +224,7 @@ export async function runRatingScan(
               processed: 0,
               total: phases.reduce((sum, p) => sum + p.totalCount, 0),
               ratedCount: 0,
-              label: `${countingLabel}: ${phaseLabelFn('wall')}`,
+              label: countingLabel,
             });
             const wallCount = await endpoints.getAlbumPhotoCount(ownerId, 'wall', {
               signal: ctx.signal,
@@ -243,7 +243,7 @@ export async function runRatingScan(
               processed: 0,
               total: phases.reduce((sum, p) => sum + p.totalCount, 0),
               ratedCount: 0,
-              label: `${countingLabel}: ${phaseLabelFn('profile')}`,
+              label: countingLabel,
             });
             const profileCount = await endpoints.getAlbumPhotoCount(ownerId, 'profile', {
               signal: ctx.signal,
@@ -262,7 +262,7 @@ export async function runRatingScan(
               processed: 0,
               total: phases.reduce((sum, p) => sum + p.totalCount, 0),
               ratedCount: 0,
-              label: `${countingLabel}: ${phaseLabelFn('saved')}`,
+              label: countingLabel,
             });
             const savedCount = await endpoints.getAlbumPhotoCount(ownerId, 'saved', {
               signal: ctx.signal,

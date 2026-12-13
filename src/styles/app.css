@@ -268,7 +268,7 @@ body,
   padding-bottom: 12px !important;
 }
 
-/* Task Progress */
+/* Task Progress — stable non-jumping layout across all phases */
 .pr-task-card {
   display: flex;
   flex-direction: column;
@@ -276,16 +276,87 @@ body,
 
 .pr-task-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+@media (min-width: 680px) {
+  .pr-task-head {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+.pr-task-info {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .pr-task-title-row {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  min-height: 22px;
+}
+
+.pr-task-spinner-slot {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pr-task-title-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pr-task-meta {
+  padding-left: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  min-height: 18px;
+}
+
+.pr-task-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pr-task-actions .vkuiButton__host {
+  white-space: nowrap;
+}
+
+.pr-task-pause-btn {
+  min-width: 132px;
+}
+
+@media (max-width: 679px) {
+  .pr-task-actions {
+    flex-wrap: wrap;
+  }
+
+  .pr-task-pause-btn {
+    min-width: 120px;
+  }
 }
 
 .pr-indeterminate-bar {
