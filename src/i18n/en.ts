@@ -17,8 +17,21 @@ export const en: Record<TranslationKey, string> = {
   footerAuthor: '© Leonid Azarenkov',
   footerSupport: 'Support',
   footerFavorite: 'Favorites',
+  footerFavoriteAdded: 'In Favorites',
   footerRecommend: 'Recommend',
   footerShare: 'Share',
+  snackFavoriteAdded: 'Added to VK Favorites!',
+  snackRecommendDone: 'Thanks for recommending the app!',
+
+  // Welcome Modal
+  welcomeTitle: 'Welcome!',
+  welcomeDesc:
+    'Photo Rating 3.0 quickly finds the highest-rated photos of any accessible VK user or community.',
+  welcomeBullet1: 'Unified searchable picker across Friends, Communities, Recent targets, or any vk.ru link/ID.',
+  welcomeBullet2: '5 ranking metrics (Likes, Comments, Reposts, Engagement, Date) plus pre-scan date periods.',
+  welcomeBullet3: 'Post up to 10 photos to your VK wall, create 9:16 Story Rating Cards, or export to ZIP/HTML.',
+  welcomeBullet4: 'Resumable scans with Pause/Stop-Partial and adaptive UI for desktop and mobile WebViews.',
+  welcomeStartBtn: 'Get Started',
 
   // Target Picker
   targetLabel: 'Rating target',

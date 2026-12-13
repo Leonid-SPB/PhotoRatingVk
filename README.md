@@ -1,17 +1,32 @@
-# Photo Rating, VK.com application
+# Photo Rating 3.0 — VK Mini App
 
-![alt text](https://github.com/Leonid-SPB/PhotoRatingVk/blob/master/doc/blue-heart150.png "Logo")
+![Photo Rating 3.0 Logo](public/blue-heart150.png)
+
+Modern VK Mini App built with React 19, TypeScript, VKUI, and VK Bridge for discovering, filtering, sharing, and exporting the highest-rated photos of any accessible VK user or community (`vk.ru`).
 
 ### Features
-* show the best (most liked) photos of selected user or group;
-* make rating of all photos or in selected album only;
-* post on user's wall up to ten of the best photos;
-* share a link to the search results.
+* **Unified Searchable Target Picker:** Pick yourself, friends, communities, up to 15 persisted recent targets, or paste any `vk.ru` URL, screen name (`durov`, `tproger`), or numeric ID (supporting users, groups, public pages, and events).
+* **5 Ranking Metrics & Period Ratings:** Rank by **Likes**, **Comments**, **Reposts**, **Combined Engagement** (`likes + comments×2 + reposts×3`), or **Date**, with selectable Top-N (`100` / `500` / `1,000` / `All`), **Service Album toggles** (Wall, Profile, Saved), and **pre-scan Date Range** presets (e.g., *Best photos of the year*).
+* **Fast & Resumable Scanning:** Multi-chunk VKScript `execute` batching (up to `5×200` photos/call with dynamic step-down), Web Worker unthrottled background timers, IndexedDB scan checkpoints (`Pause`/`Resume` across reloads), and **Stop & Show Partial Results**.
+* **Unambiguous Viewing & Unlimited Selection:** Tap any photo to open the fullscreen responsive Lightbox (zoom, slideshow, `Space` selection toggle, metadata, original VK link); use corner checkboxes, `Shift+Click`, long-press, or `Top 10` / `Page` controls with no artificial 10-photo cap.
+* **Wall Post, 9:16 Story Cards, Deep-Links & Export:** Publish up to 10 photos to your VK wall (`VKWebAppShowWallPostBox`), render vertical 9:16 **Story Rating Cards** (`VKWebAppShowStoryBox` with CORS fallback), copy/share `#hash` deep-links that auto-run on open, and export selected/filtered photos to a **ZIP archive** (or standalone HTML gallery in restricted mobile WebViews).
+* **Bilingual RU/EN UI & Built-In Help:** Auto-detected from `vk_language` with an in-app switcher, built-in Help modal, and adaptive light/dark VKUI appearance.
 
-### App link at VK.com https://vk.com/ratingphoto2, 17K installs
+### Links
+* **VK Mini App (3.0):** https://vk.ru/app54931713
+* **Legacy App (2.x, 17K installs):** https://vk.ru/ratingphoto2
+* **Support Community:** https://vk.ru/club45558877
 
-### Screenshots
-
-![alt text](https://github.com/Leonid-SPB/PhotoRatingVk/blob/master/doc/screenshot.png "Screenshot")
+### Development
+```bash
+npm install
+npm run dev        # Local development with Mock VK Bridge
+npm run typecheck  # TypeScript strict checks
+npm run lint       # ESLint
+npm test           # Vitest unit & integration tests
+npm run build      # Production build to build/
+npm run deploy     # Deploy to VK hosting (dev version only by default)
+npm run deploy:prod  # Deploy to VK hosting (both dev and production)
+```
 
 ### MIT License

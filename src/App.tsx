@@ -18,10 +18,13 @@ import {
   Subhead,
   View,
 } from '@vkontakte/vkui';
-import { Icon28ErrorCircleOutline } from '@vkontakte/icons';
+import { Icon28ErrorCircleOutline, Icon28HelpOutline } from '@vkontakte/icons';
 import { APP_CONFIG } from './config/constants';
 import { FilterModal } from './components/controls/FilterModal';
 import { ScopeAndRankingBar } from './components/controls/ScopeAndRankingBar';
+import { AppFooter } from './components/help/AppFooter';
+import { HelpModal } from './components/help/HelpModal';
+import { WelcomeModal } from './components/help/WelcomeModal';
 import { PhotoLightbox } from './components/lightbox/PhotoLightbox';
 import { PaginationBar } from './components/photos/PaginationBar';
 import { PhotoGrid } from './components/photos/PhotoGrid';
@@ -86,12 +89,19 @@ type InitState =
   | { status: 'ready' }
   | { status: 'error'; message: string };
 
-type ActiveModalId = 'target_picker' | 'filters' | null;
+type ActiveModalId = 'target_picker' | 'filters' | 'help' | 'welcome' | null;
+
+interface BridgeEngagementCaps {
+  canFavorite: boolean;
+  canRecommend: boolean;
+  canShare: boolean;
+}
 
 interface WorkspaceProps {
   bridge: VkBridgeAdapter;
   launchParams: LaunchParams;
   capabilities: RuntimeCapabilities;
+  engagementCaps: BridgeEngagementCaps;
   appearance: AppearanceType;
   runtime: AppRuntime | null;
   initState: InitState;
@@ -103,20 +113,23 @@ function PhotoRatingWorkspace({
   bridge,
   launchParams,
   capabilities,
+  engagementCaps,
   appearance,
   runtime,
   initState,
   onRetryInit,
   onGrantScope,
 }: WorkspaceProps) {
-  const { t, language, toggleLanguage } = useI18n();
+  const { t, language, setLanguage, toggleLanguage } = useI18n();
   const [activeModal, setActiveModal] = useState<ActiveModalId>(null);
+  const [favoriteAdded, setFavoriteAdded] = useState(launchParams.isFavorite);
   const [lightboxState, setLightboxState] = useState<{ open: boolean; index: number }>({
     open: false,
     index: 0,
   });
   const [storyGenerating, setStoryGenerating] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const preferences = useRatingStore((s) => s.preferences);
 
   const grantedScopes = useRatingStore((s) => s.grantedScopes);
   const selfTarget = useRatingStore((s) => s.selfTarget);
@@ -315,6 +328,70 @@ function PhotoRatingWorkspace({
     },
     [runtime],
   );
+
+  // Sync persisted manual language preference after preferences load
+  const appliedPrefLangRef = useRef(false);
+  useEffect(() => {
+    if (initState.status !== 'ready' || appliedPrefLangRef.current) return;
+    appliedPrefLangRef.current = true;
+    if (preferences.language === 'ru' || preferences.language === 'en') {
+      setLanguage(preferences.language);
+    }
+  }, [initState.status, preferences.language, setLanguage]);
+
+  // Show WelcomeModal once on first run (skip when deep-link auto-runs)
+  const welcomeCheckedRef = useRef(false);
+  useEffect(() => {
+    if (initState.status !== 'ready' || welcomeCheckedRef.current) return;
+    welcomeCheckedRef.current = true;
+    if (!preferences.welcomed && !launchParams.deepLink.uidGid) {
+      setActiveModal('welcome');
+    }
+  }, [initState.status, preferences.welcomed, launchParams.deepLink.uidGid]);
+
+  const handleCloseWelcome = useCallback(() => {
+    setActiveModal(null);
+    if (!useRatingStore.getState().preferences.welcomed) {
+      persistPrefPatch({ welcomed: true });
+    }
+  }, [persistPrefPatch]);
+
+  const handleToggleLanguage = useCallback(() => {
+    const nextLang = language === 'ru' ? 'en' : 'ru';
+    toggleLanguage();
+    persistPrefPatch({ language: nextLang });
+  }, [language, toggleLanguage, persistPrefPatch]);
+
+  const handleAddToFavorites = useCallback(async () => {
+    try {
+      const ok = await bridge.addToFavorites();
+      if (ok) {
+        setFavoriteAdded(true);
+        setSnackbarMessage(t('snackFavoriteAdded'));
+      }
+    } catch {
+      // User dismissed favorites prompt
+    }
+  }, [bridge, t]);
+
+  const handleRecommendApp = useCallback(async () => {
+    try {
+      const ok = await bridge.recommend();
+      if (ok) {
+        setSnackbarMessage(t('snackRecommendDone'));
+      }
+    } catch {
+      // User dismissed recommend prompt
+    }
+  }, [bridge, t]);
+
+  const handleShareApp = useCallback(async () => {
+    try {
+      await bridge.share(APP_CONFIG.APP_URL);
+    } catch {
+      // User dismissed share sheet
+    }
+  }, [bridge]);
 
   // Deep-link auto-run on initial ready state
   const deepLinkTriggeredRef = useRef(false);
@@ -589,6 +666,21 @@ function PhotoRatingWorkspace({
         onChangeFilter={(patch) => useRatingStore.getState().setPostScanFilter(patch)}
         onResetFilters={() => useRatingStore.getState().resetPostScanFilter()}
       />
+
+      <HelpModal
+        id="help"
+        onClose={() => setActiveModal(null)}
+        onOpenLink={(url) => bridge.openLink(url)}
+      />
+
+      <WelcomeModal
+        id="welcome"
+        canAddToFavorites={engagementCaps.canFavorite}
+        favoriteAdded={favoriteAdded}
+        onAddToFavorites={() => void handleAddToFavorites()}
+        onClose={handleCloseWelcome}
+        onOpenHelp={() => setActiveModal('help')}
+      />
     </ModalRoot>
   );
 
@@ -602,9 +694,16 @@ function PhotoRatingWorkspace({
                 after={
                   <div className="pr-header-actions">
                     <PanelHeaderButton
+                      aria-label={t('helpButton')}
+                      title={t('helpButton')}
+                      onClick={() => setActiveModal('help')}
+                    >
+                      <Icon28HelpOutline width={24} height={24} />
+                    </PanelHeaderButton>
+                    <PanelHeaderButton
                       aria-label={t('languageToggleTitle')}
                       title={t('languageToggleTitle')}
-                      onClick={toggleLanguage}
+                      onClick={handleToggleLanguage}
                     >
                       <Subhead weight="2">{t('languageToggle')}</Subhead>
                     </PanelHeaderButton>
@@ -791,23 +890,17 @@ function PhotoRatingWorkspace({
                   </>
                 )}
 
-                <footer className="pr-footer" aria-label="Footer">
-                  <a href={APP_CONFIG.AUTHOR_URL} target="_blank" rel="noopener noreferrer">
-                    {t('footerAuthor')}
-                  </a>
-                  <span>·</span>
-                  <a href={APP_CONFIG.SUPPORT_GROUP_URL} target="_blank" rel="noopener noreferrer">
-                    {t('footerSupport')}
-                  </a>
-                  <span>·</span>
-                  <span className="pr-version-tag">v{APP_CONFIG.APP_VERSION}</span>
-                  {bridge.isMock && (
-                    <>
-                      <span>·</span>
-                      <span>{t('mockModeBadge')}</span>
-                    </>
-                  )}
-                </footer>
+                <AppFooter
+                  isMock={bridge.isMock}
+                  canFavorite={engagementCaps.canFavorite}
+                  canRecommend={engagementCaps.canRecommend}
+                  canShare={engagementCaps.canShare}
+                  favoriteAdded={favoriteAdded}
+                  onAddToFavorites={() => void handleAddToFavorites()}
+                  onRecommend={() => void handleRecommendApp()}
+                  onShareApp={() => void handleShareApp()}
+                  onOpenHelp={() => setActiveModal('help')}
+                />
               </div>
 
               <ActionBottomBar
@@ -864,6 +957,11 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
   );
 
   const [appearance, setAppearance] = useState<AppearanceType>('light');
+  const [engagementCaps, setEngagementCaps] = useState<BridgeEngagementCaps>({
+    canFavorite: false,
+    canRecommend: false,
+    canShare: false,
+  });
   const [initState, setInitState] = useState<InitState>({ status: 'loading' });
   const [runtime, setRuntime] = useState<AppRuntime | null>(null);
   const [initAttempt, setInitAttempt] = useState(0);
@@ -942,6 +1040,13 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
         await bridge.init();
         const cfg = await bridge.getConfig();
         if (cancelled) return;
+        const [canFavorite, canRecommend, canShare] = await Promise.all([
+          bridge.supports('VKWebAppAddToFavorites'),
+          bridge.supports('VKWebAppRecommend'),
+          bridge.supports('VKWebAppShare'),
+        ]);
+        if (cancelled) return;
+        setEngagementCaps({ canFavorite, canRecommend, canShare });
         if (cfg?.appearance) {
           setAppearance(cfg.appearance);
         }
@@ -1094,6 +1199,7 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
               bridge={bridge}
               launchParams={launchParams}
               capabilities={capabilities}
+              engagementCaps={engagementCaps}
               appearance={appearance}
               runtime={runtime}
               initState={initState}

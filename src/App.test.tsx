@@ -1,16 +1,26 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { App } from './App';
 import { parseLaunchParams } from './platform/launchParams';
 import { createMockVkBridge } from './platform/mockBridge';
 import { APP_CONFIG } from './config/constants';
 
-describe('App Phase 4 workspace flows', () => {
-  it('initializes self target, builds rating on click, supports Top-10 select, language toggle, and clean footer', async () => {
+describe('App end-to-end flows', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('shows first-run Welcome modal, builds rating, posts to Wall/Story, copies deep-link, toggles language, and keeps footer free of cross-promo', async () => {
     const launchParams = parseLaunchParams('?mock=1&vk_language=ru', '');
     const bridge = createMockVkBridge(100001);
 
     render(<App launchParams={launchParams} bridge={bridge} />);
+
+    // First-run Welcome modal opens automatically and closes cleanly
+    await waitFor(() => {
+      expect(screen.getByText('Добро пожаловать!')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Начать' }));
 
     await waitFor(() => {
       expect(screen.getByText('Алексей Смирнов')).toBeInTheDocument();
@@ -19,8 +29,8 @@ describe('App Phase 4 workspace flows', () => {
     expect(screen.getByText(`v${APP_CONFIG.APP_VERSION}`)).toBeInTheDocument();
     expect(screen.queryByText(/Перенос Фото/i)).not.toBeInTheDocument();
 
+    // Build rating
     fireEvent.click(screen.getByRole('button', { name: 'Рейтинг!' }));
-
     await waitFor(
       () => {
         expect(screen.getByText('Топ-10')).toBeInTheDocument();
@@ -31,7 +41,7 @@ describe('App Phase 4 workspace flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Топ-10' }));
     expect(screen.getAllByText(/Выбрано:/)[0]).toHaveTextContent('10');
 
-    // Exercise Phase 5 Bottom Action Bar: Wall Post, Story, Copy Link
+    // Bottom Action Bar: Wall Post, Story, Copy Link
     fireEvent.click(screen.getByRole('button', { name: /На стену/i }));
     await waitFor(() => {
       expect(bridge.mockState.wallPosts).toHaveLength(1);
@@ -49,11 +59,17 @@ describe('App Phase 4 workspace flows', () => {
     });
     expect(bridge.mockState.copiedTexts[0]).toContain('https://vk.ru/app54931713#');
 
+    // Language toggle + Help modal
     fireEvent.click(screen.getByLabelText('Switch to English'));
     expect(screen.getByText('Photo Rating 3.0')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Help'));
+    await waitFor(() => {
+      expect(screen.getByText('About the App')).toBeInTheDocument();
+    });
   });
 
-  it('auto-resolves and auto-scans deep-link target from URL hash', async () => {
+  it('auto-resolves and auto-scans deep-link target from URL hash without blocking with Welcome modal', async () => {
     const launchParams = parseLaunchParams(
       '?mock=1&vk_language=en',
       '#uidGid=tproger&albumId=0&sort=comments',
@@ -69,6 +85,7 @@ describe('App Phase 4 workspace flows', () => {
       },
       { timeout: 5000 },
     );
+    expect(screen.queryByText('Welcome!')).not.toBeInTheDocument();
   });
 
   it('shows recoverable error screen when VKWebAppInit fails', async () => {
