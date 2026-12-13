@@ -66,11 +66,11 @@ describe('MockVkBridgeAdapter', () => {
 
     const execRes = (await bridge.callApiMethod('execute', {
       ...BASE_PARAMS,
-      code: 'var off=0;var maxC=5;var minS=1;var dFrom=0;var dTo=0;API.photos.getAll({owner_id:100001,count:200});',
-    })) as { total: number; scanned: number; items: unknown[]; done: number };
+      code: 'var off=0;var maxC=3;API.photos.getAll({owner_id:100001,count:200});',
+    })) as { total: number; scanned: number; pages: unknown[][]; done: number };
     expect(execRes.total).toBeGreaterThan(0);
     expect(execRes.scanned).toBe(execRes.total);
     expect(execRes.done).toBe(1);
-    expect(execRes.items.length).toBeGreaterThan(0);
+    expect(execRes.pages.flat().length).toBe(execRes.total);
   });
 });

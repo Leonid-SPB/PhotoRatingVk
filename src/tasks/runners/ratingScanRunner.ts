@@ -6,6 +6,7 @@ import { buildAlbumTitleMap } from '../../domain/albums';
 import {
   dateStringToEndTs,
   dateStringToStartTs,
+  getPhotoScore,
   mergeScannedBatch,
 } from '../../domain/ranking';
 import type {
@@ -24,14 +25,19 @@ import type {
 import type { AppLanguage } from '../../i18n/detect';
 import type { TaskEngine } from '../taskEngine';
 
-const CHUNK_STEP_DOWN_LADDER = [5, 3, 2, 1] as const;
-
-function nextSmallerChunkFactor(current: number): number | null {
-  for (const candidate of CHUNK_STEP_DOWN_LADDER) {
-    if (candidate < current) return candidate;
-  }
-  return null;
+interface BatchPlan {
+  mode: 'execute' | 'direct';
+  chunks: number;
+  chunkSize: number;
 }
+
+const BATCH_STEP_DOWN_LADDER: readonly BatchPlan[] = [
+  { mode: 'execute', chunks: 3, chunkSize: 200 },
+  { mode: 'execute', chunks: 2, chunkSize: 200 },
+  { mode: 'execute', chunks: 1, chunkSize: 200 },
+  { mode: 'direct', chunks: 1, chunkSize: 200 },
+  { mode: 'direct', chunks: 1, chunkSize: 100 },
+];
 
 export interface RunRatingScanOptions {
   endpoints: VkApiEndpoints;
@@ -239,13 +245,11 @@ export async function runRatingScan(
         ratedCount: ratedPhotos,
       });
 
-      let chunksPerExecute = Math.max(
-        1,
-        Math.min(
-          APP_CONFIG.EXECUTE_SCAN_MAX_CHUNKS,
-          options.initialChunksPerExecute ?? APP_CONFIG.EXECUTE_SCAN_MAX_CHUNKS,
-        ),
+      const requestedChunks = options.initialChunksPerExecute ?? APP_CONFIG.EXECUTE_SCAN_MAX_CHUNKS;
+      let planIndex = BATCH_STEP_DOWN_LADDER.findIndex(
+        (plan) => plan.mode === 'execute' && plan.chunks <= requestedChunks,
       );
+      if (planIndex < 0) planIndex = 0;
 
       for (const phase of phases) {
         if (phase.done) continue;
@@ -263,48 +267,61 @@ export async function runRatingScan(
             break;
           }
 
+          const plan =
+            BATCH_STEP_DOWN_LADDER[planIndex] ??
+            BATCH_STEP_DOWN_LADDER[BATCH_STEP_DOWN_LADDER.length - 1]!;
+
           let batch: ExecuteScanBatchResult;
           try {
             if (phase.source === 'regular') {
-              batch = await endpoints.scanAllPhotosBatch(
-                {
-                  ownerId,
-                  startOffset: phase.offset,
-                  chunks: chunksPerExecute,
-                  metric,
-                  minScore: currentMinScore,
-                  dateFromTs,
-                  dateToTs,
-                },
-                { signal: ctx.signal },
-              );
+              batch =
+                plan.mode === 'execute'
+                  ? await endpoints.scanAllPhotosBatch(
+                      {
+                        ownerId,
+                        startOffset: phase.offset,
+                        chunks: plan.chunks,
+                        chunkSize: plan.chunkSize,
+                      },
+                      { signal: ctx.signal },
+                    )
+                  : await endpoints.getAllPhotosDirectBatch(
+                      ownerId,
+                      phase.offset,
+                      plan.chunkSize,
+                      { signal: ctx.signal },
+                    );
             } else {
               const targetAlbumRef =
                 phase.source === 'single_album' ? (phase.albumId ?? 0) : phase.source;
-              batch = await endpoints.scanAlbumPhotosBatch(
-                {
-                  ownerId,
-                  albumId: targetAlbumRef,
-                  startOffset: phase.offset,
-                  chunks: chunksPerExecute,
-                  metric,
-                  minScore: currentMinScore,
-                  dateFromTs,
-                  dateToTs,
-                },
-                { signal: ctx.signal },
-              );
+              batch =
+                plan.mode === 'execute'
+                  ? await endpoints.scanAlbumPhotosBatch(
+                      {
+                        ownerId,
+                        albumId: targetAlbumRef,
+                        startOffset: phase.offset,
+                        chunks: plan.chunks,
+                        chunkSize: plan.chunkSize,
+                      },
+                      { signal: ctx.signal },
+                    )
+                  : await endpoints.getAlbumPhotosDirectBatch(
+                      ownerId,
+                      targetAlbumRef,
+                      phase.offset,
+                      plan.chunkSize,
+                      { signal: ctx.signal },
+                    );
             }
           } catch (err) {
             if (
               err instanceof VkApiError &&
-              (err.kind === 'execute_overflow' || err.kind === 'transient')
+              (err.kind === 'execute_overflow' || err.kind === 'transient') &&
+              planIndex + 1 < BATCH_STEP_DOWN_LADDER.length
             ) {
-              const smaller = nextSmallerChunkFactor(chunksPerExecute);
-              if (smaller !== null) {
-                chunksPerExecute = smaller;
-                continue;
-              }
+              planIndex += 1;
+              continue;
             }
             if (err instanceof VkApiError && err.kind === 'access_denied') {
               phase.done = true;
@@ -318,23 +335,36 @@ export async function runRatingScan(
             break;
           }
 
+          // Apply pre-scan date bounds and compute rated count client-side in JS
+          const periodItems: VkPhoto[] = [];
+          let ratedInBatch = 0;
+          for (const item of batch.items) {
+            if (dateFromTs > 0 && item.date < dateFromTs) continue;
+            if (dateToTs > 0 && item.date > dateToTs) continue;
+            const sc = getPhotoScore(item, metric);
+            if (sc > 0) ratedInBatch += 1;
+            if (sc >= currentMinScore) {
+              periodItems.push(item);
+            }
+          }
+
           const merged = mergeScannedBatch({
             existing: collectedPhotos,
             seenKeys,
-            incoming: batch.items,
+            incoming: periodItems,
             metric,
             topN,
             currentMinScore,
           });
 
           collectedPhotos = merged.photos;
-          if (merged.pruned || merged.nextMinScore > baseMinScore) {
+          if (merged.pruned) {
             wasServerPruned = true;
           }
           currentMinScore = merged.nextMinScore;
 
           scannedPhotos += batch.scanned;
-          ratedPhotos += batch.rated;
+          ratedPhotos += ratedInBatch;
           phase.offset = batch.nextOffset;
           if (batch.total > phase.totalCount) {
             totalPhotos += batch.total - phase.totalCount;

@@ -359,4 +359,101 @@ export class VkApiEndpoints {
       },
     );
   }
+
+  async getAllPhotosDirectBatch(
+    ownerId: number,
+    offset: number,
+    count: number,
+    opts: EndpointCallOptions = {},
+  ): Promise<ExecuteScanBatchResult> {
+    try {
+      const res = await this.client.call(
+        'photos.getAll',
+        {
+          owner_id: ownerId,
+          offset,
+          count,
+          extended: 1,
+          photo_sizes: 1,
+          no_service_albums: 1,
+        },
+        {
+          validator: (raw) => validateWithSchema(PhotosGetAllResponseSchema, raw),
+          priority: opts.priority ?? 'normal',
+          signal: opts.signal,
+        },
+      );
+      const scanned = res.items.length;
+      const nextOffset = offset + scanned;
+      return {
+        total: res.count,
+        scanned,
+        items: res.items,
+        nextOffset,
+        done: scanned === 0 || nextOffset >= res.count,
+        accessDenied: false,
+      };
+    } catch (err) {
+      if (err instanceof VkApiError && err.kind === 'access_denied') {
+        return {
+          total: 0,
+          scanned: 0,
+          items: [],
+          nextOffset: offset,
+          done: true,
+          accessDenied: true,
+        };
+      }
+      throw err;
+    }
+  }
+
+  async getAlbumPhotosDirectBatch(
+    ownerId: number,
+    albumId: ScanAlbumRef,
+    offset: number,
+    count: number,
+    opts: EndpointCallOptions = {},
+  ): Promise<ExecuteScanBatchResult> {
+    try {
+      const res = await this.client.call(
+        'photos.get',
+        {
+          owner_id: ownerId,
+          album_id: albumId,
+          offset,
+          count,
+          extended: 1,
+          photo_sizes: 1,
+        },
+        {
+          validator: (raw) => validateWithSchema(PhotosGetResponseSchema, raw),
+          priority: opts.priority ?? 'normal',
+          signal: opts.signal,
+        },
+      );
+      const scanned = res.items.length;
+      const nextOffset = offset + scanned;
+      return {
+        total: res.count,
+        scanned,
+        items: res.items,
+        nextOffset,
+        done: scanned === 0 || nextOffset >= res.count,
+        accessDenied: false,
+      };
+    } catch (err) {
+      if (err instanceof VkApiError && err.kind === 'access_denied') {
+        return {
+          total: 0,
+          scanned: 0,
+          items: [],
+          nextOffset: offset,
+          done: true,
+          accessDenied: true,
+        };
+      }
+      throw err;
+    }
+  }
 }

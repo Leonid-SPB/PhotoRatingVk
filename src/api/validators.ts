@@ -128,8 +128,9 @@ export const PhotosGetAllResponseSchema = z.object({
 const ExecuteScanBatchRawSchema = z.object({
   total: z.number().int().nonnegative(),
   scanned: z.number().int().nonnegative(),
-  rated: z.number().int().nonnegative(),
-  items: z.array(VkPhotoSchema),
+  rated: z.number().int().nonnegative().optional(),
+  pages: z.array(z.array(VkPhotoSchema)).optional(),
+  items: z.array(VkPhotoSchema).optional(),
   nextOffset: z.number().int().nonnegative(),
   done: z
     .union([z.boolean(), z.number()])
@@ -143,7 +144,6 @@ const ExecuteScanBatchRawSchema = z.object({
 export interface ExecuteScanBatchResult {
   total: number;
   scanned: number;
-  rated: number;
   items: VkPhoto[];
   nextOffset: number;
   done: boolean;
@@ -184,13 +184,14 @@ export function validateExecuteScanBatchResponse(
   const parsed = validateWithSchema(ExecuteScanBatchRawSchema, raw);
   if (!parsed.ok) return parsed;
 
+  const items = parsed.data.pages ? parsed.data.pages.flat() : (parsed.data.items ?? []);
+
   return {
     ok: true,
     data: {
       total: parsed.data.total,
       scanned: parsed.data.scanned,
-      rated: parsed.data.rated,
-      items: parsed.data.items,
+      items,
       nextOffset: parsed.data.nextOffset,
       done: parsed.data.done,
       accessDenied: parsed.data.access_denied,

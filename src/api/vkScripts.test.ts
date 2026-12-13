@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { buildScanAlbumPhotosScript, buildScanAllPhotosScript } from './vkScripts';
 
-describe('vkScripts multi-chunk builders', () => {
-  it('builds multi-chunk scanAllPhotos script with engagement formula and date range', () => {
+describe('vkScripts O(chunks) batch builders', () => {
+  it('builds lightweight scanAllPhotos script without any per-photo inner loop', () => {
     const code = buildScanAllPhotosScript({
       ownerId: -30666517,
       startOffset: 400,
-      chunks: 5,
+      chunks: 3,
       chunkSize: 200,
-      metric: 'engagement',
-      minScore: 25,
-      dateFromTs: 1735689600,
-      dateToTs: 1767225599,
     });
 
-    expect(code).toContain('var off=400;var maxC=5;var minS=25;var dFrom=1735689600;var dTo=1767225599;');
-    expect(code).toContain('API.photos.getAll({owner_id:-30666517,offset:off,count:200,extended:1,photo_sizes:1,no_service_albums:1})');
-    expect(code).toContain('it.comments.count*2');
-    expect(code).toContain('it.reposts.count*3');
+    expect(code).toContain('var off=400;var maxC=3;');
+    expect(code).toContain(
+      'API.photos.getAll({owner_id:-30666517,offset:off,count:200,extended:1,photo_sizes:1,no_service_albums:1})',
+    );
+    expect(code).toContain('pages.push(its);');
+    // Crucial regression guard: never iterate over individual photos inside VKScript
+    expect(code).not.toContain('while(i<len)');
   });
 
   it('builds scanAlbumPhotos script for both service and numeric album IDs', () => {
@@ -26,22 +25,19 @@ describe('vkScripts multi-chunk builders', () => {
       albumId: 'wall',
       startOffset: 0,
       chunks: 3,
-      metric: 'comments',
-      minScore: 1,
     });
-    expect(serviceCode).toContain('API.photos.get({owner_id:100001,album_id:"wall",offset:off,count:200');
-    expect(serviceCode).toContain('it.comments.count');
+    expect(serviceCode).toContain(
+      'API.photos.get({owner_id:100001,album_id:"wall",offset:off,count:200',
+    );
+    expect(serviceCode).not.toContain('while(i<len)');
 
     const numericCode = buildScanAlbumPhotosScript({
       ownerId: 100001,
       albumId: 101,
       startOffset: 0,
       chunks: 2,
-      metric: 'date',
-      minScore: 0,
     });
     expect(numericCode).toContain('album_id:101');
-    expect(numericCode).toContain('var sc=it.date;');
   });
 
   it('rejects out-of-range chunk counts and invalid album identifiers', () => {
@@ -50,8 +46,6 @@ describe('vkScripts multi-chunk builders', () => {
         ownerId: 1,
         startOffset: 0,
         chunks: 99,
-        metric: 'likes',
-        minScore: 1,
       }),
     ).toThrow();
 
@@ -61,8 +55,6 @@ describe('vkScripts multi-chunk builders', () => {
         // @ts-expect-error testing runtime guard
         albumId: 'hacked";alert(1);//',
         startOffset: 0,
-        metric: 'likes',
-        minScore: 1,
       }),
     ).toThrow();
   });

@@ -453,18 +453,12 @@ export function createMockVkBridge(userId: number = 100001): MockVkBridgeAdapter
           const offsetMatch = /var off=(\d+)/.exec(code) ?? /offset:(\d+)/.exec(code);
           const chunksMatch = /var maxC=(\d+)/.exec(code);
           const chunkSizeMatch = /count:(\d+)/.exec(code);
-          const minScoreMatch = /var minS=(\d+)/.exec(code);
-          const dateFromMatch = /var dFrom=(-?\d+)/.exec(code);
-          const dateToMatch = /var dTo=(-?\d+)/.exec(code);
           const albumMatch = /album_id:"([^"]+)"/.exec(code) ?? /album_id:(-?\d+)/.exec(code);
 
           const ownerId = ownerMatch ? Number(ownerMatch[1]) : userId;
           const startOffset = offsetMatch ? Number(offsetMatch[1]) : 0;
           const chunks = chunksMatch ? Number(chunksMatch[1]) : 1;
           const chunkSize = chunkSizeMatch ? Number(chunkSizeMatch[1]) : 200;
-          const minScore = minScoreMatch ? Number(minScoreMatch[1]) : 1;
-          const dateFromTs = dateFromMatch ? Number(dateFromMatch[1]) : 0;
-          const dateToTs = dateToMatch ? Number(dateToMatch[1]) : 0;
           const isAlbumCall = code.includes('API.photos.get(');
 
           let sourcePhotos: VkPhoto[];
@@ -473,39 +467,26 @@ export function createMockVkBridge(userId: number = 100001): MockVkBridgeAdapter
               ? getPhotosForSource(ownerId, albumMatch?.[1] ?? 'wall')
               : getPhotosForSource(ownerId, 'all');
           } catch {
-            return { total: 0, scanned: 0, rated: 0, items: [], nextOffset: startOffset, done: 1 };
+            return {
+              total: 0,
+              scanned: 0,
+              pages: [],
+              nextOffset: startOffset,
+              done: 1,
+              access_denied: 1,
+            };
           }
-
-          const scoreOf = (p: VkPhoto): number => {
-            if (code.includes('comments.count*2')) {
-              return p.likes.count + p.comments.count * 2 + p.reposts.count * 3;
-            }
-            if (code.includes('comments.count')) return p.comments.count;
-            if (code.includes('reposts.count')) return p.reposts.count;
-            if (code.includes('var sc=it.date')) return p.date;
-            return p.likes.count;
-          };
 
           const endOffset = Math.min(sourcePhotos.length, startOffset + chunks * chunkSize);
           const slice = sourcePhotos.slice(startOffset, endOffset);
-          const kept: VkPhoto[] = [];
-          let rated = 0;
-
-          for (const item of slice) {
-            if (dateFromTs > 0 && item.date < dateFromTs) continue;
-            if (dateToTs > 0 && item.date > dateToTs) continue;
-            const sc = scoreOf(item);
-            if (sc > 0) rated += 1;
-            if (sc >= minScore) kept.push(item);
-          }
 
           return {
             total: sourcePhotos.length,
             scanned: slice.length,
-            rated,
-            items: kept,
+            pages: slice.length > 0 ? [slice] : [],
             nextOffset: endOffset,
             done: endOffset >= sourcePhotos.length ? 1 : 0,
+            access_denied: 0,
           };
         }
 

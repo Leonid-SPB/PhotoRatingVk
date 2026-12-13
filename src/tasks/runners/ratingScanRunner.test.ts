@@ -87,10 +87,10 @@ describe('RatingScanRunner', () => {
     expect(groupRun.result?.scannedPhotosCount).toBe(54); // 26 regular + 24 wall + 4 profile
   });
 
-  it('dynamically steps down execute chunk count (5 -> 3) on VK error 13 (execute_overflow)', async () => {
+  it('dynamically steps down execute chunk count (3 -> 2 -> 1 -> direct photos.get) on VK error 13', async () => {
     const baseBridge = createMockVkBridge(100001);
     const seenChunkSizes: number[] = [];
-    let failedOnce = false;
+    let directCalls = 0;
 
     const bridge = {
       ...baseBridge,
@@ -98,10 +98,10 @@ describe('RatingScanRunner', () => {
         if (method === 'execute') {
           const m = /var maxC=(\d+)/.exec(String(params.code));
           if (m?.[1]) seenChunkSizes.push(Number(m[1]));
-          if (!failedOnce) {
-            failedOnce = true;
-            throw { error_data: { error_code: 13, error_msg: 'Runtime error: payload too big' } };
-          }
+          throw { error_data: { error_code: 13, error_msg: 'Too many operations' } };
+        }
+        if (method === 'photos.get' && Number(params.count) > 0) {
+          directCalls += 1;
         }
         return baseBridge.callApiMethod(method, params);
       }),
@@ -129,7 +129,8 @@ describe('RatingScanRunner', () => {
     });
 
     expect(run.status).toBe('completed');
-    expect(seenChunkSizes).toEqual([5, 3]);
+    expect(seenChunkSizes).toEqual([3, 2, 1]);
+    expect(directCalls).toBe(1);
     expect(run.result?.scannedPhotosCount).toBe(22);
   });
 

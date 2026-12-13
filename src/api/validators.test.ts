@@ -52,28 +52,24 @@ describe('Zod VK API v5.199 validators', () => {
     }
   });
 
-  it('validates execute scan batch responses including numeric done/access_denied flags', () => {
+  it('validates execute scan batch responses including pages flattening and numeric flags', () => {
     const ok = validateExecuteScanBatchResponse({
       total: 100,
-      scanned: 100,
-      rated: 85,
-      items: [],
-      nextOffset: 100,
+      scanned: 2,
+      pages: [
+        [{ id: 1, album_id: 10, owner_id: 1 }],
+        [{ id: 2, album_id: 10, owner_id: 1 }],
+      ],
+      nextOffset: 2,
       done: 1,
       access_denied: 0,
     });
-    expect(ok).toEqual({
-      ok: true,
-      data: {
-        total: 100,
-        scanned: 100,
-        rated: 85,
-        items: [],
-        nextOffset: 100,
-        done: true,
-        accessDenied: false,
-      },
-    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.data.items.map((p) => p.id)).toEqual([1, 2]);
+      expect(ok.data.done).toBe(true);
+      expect(ok.data.accessDenied).toBe(false);
+    }
 
     const bad = validateExecuteScanBatchResponse({ total: -1 });
     expect(bad.ok).toBe(false);

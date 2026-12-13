@@ -75,22 +75,18 @@ describe('VkApiEndpoints integration (MockVkBridge)', () => {
     const batch = await endpoints.scanAllPhotosBatch({
       ownerId: 100001,
       startOffset: 0,
-      chunks: 5,
-      metric: 'likes',
-      minScore: 1,
+      chunks: 3,
     });
     expect(batch.total).toBe(38);
     expect(batch.scanned).toBe(38);
     expect(batch.done).toBe(true);
-    expect(batch.items.every((p) => p.likes.count >= 1)).toBe(true);
+    expect(batch.items).toHaveLength(38);
 
     const wallBatch = await endpoints.scanAlbumPhotosBatch({
       ownerId: -30666517,
       albumId: 'wall',
       startOffset: 0,
-      chunks: 5,
-      metric: 'engagement',
-      minScore: 1,
+      chunks: 3,
     });
     expect(wallBatch.total).toBe(24);
     expect(wallBatch.done).toBe(true);
