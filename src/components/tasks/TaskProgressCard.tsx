@@ -10,6 +10,7 @@ import type { TaskSnapshot } from '../../tasks/taskEngine';
 
 interface TaskProgressCardProps {
   snapshot: TaskSnapshot;
+  isAndroid?: boolean;
   onPause: () => void;
   onResume: () => void;
   onStopWithPartial: () => void;
@@ -18,6 +19,7 @@ interface TaskProgressCardProps {
 
 export function TaskProgressCard({
   snapshot,
+  isAndroid = false,
   onPause,
   onResume,
   onStopWithPartial,
@@ -91,7 +93,9 @@ export function TaskProgressCard({
           </div>
 
           {isActive && (
-            <div className="pr-task-actions">
+            <div
+              className={`pr-task-actions${isAndroid ? ' pr-task-actions--android' : ''}`}
+            >
               <Button
                 size="s"
                 className="pr-task-pause-btn"
@@ -111,7 +115,7 @@ export function TaskProgressCard({
                   title={t('tooltipStopPartial')}
                   onClick={onStopWithPartial}
                 >
-                  {t('taskStopPartialBtn')}
+                  {isAndroid ? t('taskStopPartialShortBtn') : t('taskStopPartialBtn')}
                 </Button>
               )}
               <Button

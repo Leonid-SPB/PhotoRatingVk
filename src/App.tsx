@@ -49,7 +49,6 @@ import {
   rankAndTrimPhotos,
 } from './domain/ranking';
 import { buildStoryPayload } from './domain/storyCardGenerator';
-import { buildWallPostPayload } from './domain/wallPostBuilder';
 import type {
   PostScanFilter,
   PreScanFilter,
@@ -126,6 +125,7 @@ interface WorkspaceProps {
   bridge: VkBridgeAdapter;
   launchParams: LaunchParams;
   capabilities: RuntimeCapabilities;
+  vkuiPlatform: PlatformType;
   engagementCaps: BridgeEngagementCaps;
   appearance: AppearanceType;
   runtime: AppRuntime | null;
@@ -138,6 +138,7 @@ function PhotoRatingWorkspace({
   bridge,
   launchParams,
   capabilities,
+  vkuiPlatform,
   engagementCaps,
   appearance,
   runtime,
@@ -145,6 +146,8 @@ function PhotoRatingWorkspace({
   onRetryInit,
   onGrantScope,
 }: WorkspaceProps) {
+  const isMobile = vkuiPlatform !== 'vkcom';
+  const isAndroid = vkuiPlatform === 'android';
   const { t, language, setLanguage, toggleLanguage } = useI18n();
   const [activeModal, setActiveModal] = useState<ActiveModalId>(null);
   const [favoriteAdded, setFavoriteAdded] = useState(launchParams.isFavorite);
@@ -728,34 +731,6 @@ function PhotoRatingWorkspace({
     [paginated.items],
   );
 
-  const handlePostToWall = useCallback(async () => {
-    if (!resultSnapshot || filteredAndSortedPhotos.length === 0) return;
-    const built = buildWallPostPayload({
-      target: resultSnapshot.target,
-      selectedPhotos: selectedPhotosInOrder,
-      filteredPhotos: filteredAndSortedPhotos,
-      deepLinkUrl: currentDeepLinkUrl,
-      lang: language,
-    });
-
-    try {
-      await bridge.showWallPostBox(built.params);
-      setSnackbarMessage(
-        built.truncatedFromCount ? t('snackWallTruncated') : t('snackWallPosted'),
-      );
-    } catch {
-      setSnackbarMessage(t('snackWallCancelled'));
-    }
-  }, [
-    bridge,
-    currentDeepLinkUrl,
-    filteredAndSortedPhotos,
-    language,
-    resultSnapshot,
-    selectedPhotosInOrder,
-    t,
-  ]);
-
   const handleShareStory = useCallback(
     async (singlePhoto?: { photo: VkPhoto; rank: number }) => {
       if (!resultSnapshot || filteredAndSortedPhotos.length === 0) return;
@@ -1063,6 +1038,7 @@ function PhotoRatingWorkspace({
                   <TargetBar
                     target={activeTarget}
                     disabled={isBusy}
+                    isMobile={isMobile}
                     onOpenPicker={() => setActiveModal('target_picker')}
                   />
 
@@ -1076,6 +1052,7 @@ function PhotoRatingWorkspace({
                     serviceAlbums={serviceAlbums}
                     preScanFilter={preScanFilter}
                     busy={isBusy}
+                    isAndroid={isAndroid}
                     onSelectAlbum={(aid) => {
                       const store = useRatingStore.getState();
                       store.setSelectedAlbumId(aid);
@@ -1127,6 +1104,7 @@ function PhotoRatingWorkspace({
 
                   <TaskProgressCard
                     snapshot={taskSnapshot}
+                    isAndroid={isAndroid}
                     onPause={() => runtime?.taskEngine.pause('manual')}
                     onResume={() => runtime?.taskEngine.resume()}
                     onStopWithPartial={() => runtime?.taskEngine.stopWithPartial()}
@@ -1155,7 +1133,7 @@ function PhotoRatingWorkspace({
                           .getState()
                           .selectTopNPhotos(
                             filteredAndSortedPhotos,
-                            APP_CONFIG.WALL_POST_MAX_PHOTOS,
+                            APP_CONFIG.QUICK_SELECT_TOP_COUNT,
                           )
                       }
                       onToggleSelectPage={() =>
@@ -1209,7 +1187,6 @@ function PhotoRatingWorkspace({
                 selectedCount={selectedPhotosInOrder.length}
                 busy={isBusy}
                 storyGenerating={storyGenerating}
-                onPostToWall={() => void handlePostToWall()}
                 onShareStory={() => void handleShareStory()}
                 onExport={() => void handleExport()}
                 onCopyLink={() => void handleCopyLink()}
@@ -1233,6 +1210,7 @@ function PhotoRatingWorkspace({
         photos={paginated.items}
         selectedPhotoKeys={selectedPhotoKeys}
         albumTitleMap={resultSnapshot?.albumTitleMap ?? {}}
+        isAndroid={isAndroid}
         onClose={() => setLightboxState((prev) => ({ ...prev, open: false }))}
         onToggleSelect={(photo, pageIdx) => handleTogglePhotoSelect(photo, pageIdx, false)}
         onSharePhotoToStory={(photo, rank) => void handleShareStory({ photo, rank })}
@@ -1512,6 +1490,7 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
               bridge={bridge}
               launchParams={launchParams}
               capabilities={capabilities}
+              vkuiPlatform={vkuiPlatform}
               engagementCaps={engagementCaps}
               appearance={appearance}
               runtime={runtime}

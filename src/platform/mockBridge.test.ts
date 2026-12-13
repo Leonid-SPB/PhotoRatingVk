@@ -49,13 +49,6 @@ describe('MockVkBridgeAdapter', () => {
       missing_key: '',
     });
 
-    const post = await bridge.showWallPostBox({
-      message: 'Top photos',
-      attachments: 'photo100001_10001',
-    });
-    expect(post.postId).toBeGreaterThan(0);
-    expect(bridge.mockState.wallPosts).toHaveLength(1);
-
     const storyOk = await bridge.showStoryBox({
       backgroundType: 'image',
       url: 'https://vk.ru/example.jpg',

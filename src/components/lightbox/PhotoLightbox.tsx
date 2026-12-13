@@ -20,6 +20,7 @@ interface PhotoLightboxProps {
   photos: VkPhoto[];
   selectedPhotoKeys: string[];
   albumTitleMap: Record<number, string>;
+  isAndroid?: boolean;
   onClose: () => void;
   onToggleSelect: (photo: VkPhoto, pageIndex: number) => void;
   onSharePhotoToStory: (photo: VkPhoto, rank: number) => void;
@@ -71,6 +72,7 @@ export function PhotoLightbox({
   photos,
   selectedPhotoKeys,
   albumTitleMap,
+  isAndroid = false,
   onClose,
   onToggleSelect,
   onSharePhotoToStory,
@@ -127,7 +129,7 @@ export function PhotoLightbox({
 
   return (
     <Lightbox
-      className="pr-lightbox"
+      className={isAndroid ? 'pr-lightbox pr-lightbox--android' : 'pr-lightbox'}
       open={open}
       close={onClose}
       index={index}
@@ -173,12 +175,13 @@ export function PhotoLightbox({
               {t('shareStory')}
             </button>
           ) : null,
-          'zoom',
+          ...(!isAndroid ? (['zoom'] as const) : []),
           'slideshow',
           'close',
         ],
       }}
       render={{
+        ...(isAndroid ? { buttonZoom: () => null } : {}),
         iconError: () => (
           <LightboxUnavailableCard
             photo={activePhoto}

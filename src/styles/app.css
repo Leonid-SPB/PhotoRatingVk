@@ -104,6 +104,17 @@ body,
   }
 }
 
+/* TargetBar: ensure avatar + name never get covered by the Select button on mobile */
+.pr-target-cell .vkuiSimpleCell__middle {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pr-target-cell .vkuiSimpleCell__after {
+  flex: 0 0 auto;
+  margin-left: 8px;
+}
+
 /* Controls & Scope */
 .pr-controls-grid {
   display: grid;
@@ -160,6 +171,12 @@ body,
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0;
+}
+
+.pr-date-presets--android {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 /* Target Picker Modal: generous desktop width + fixed height so tabs never shift */
@@ -357,6 +374,17 @@ body,
   .pr-task-pause-btn {
     min-width: 120px;
   }
+}
+
+.pr-task-actions--android {
+  flex-wrap: nowrap !important;
+  gap: 6px;
+  --vkui--size_button_base_small_padding_horizontal--regular: 8px;
+  --vkui--size_button_base_small_padding_horizontal_icon--regular: 6px;
+}
+
+.pr-task-actions--android .pr-task-pause-btn {
+  min-width: 108px;
 }
 
 .pr-indeterminate-bar {
@@ -747,6 +775,26 @@ body,
 
 .pr-lightbox-btn--selected:hover {
   background: #1f7ad6;
+}
+
+/* Android fullscreen lightbox: compact top controls so Select + Story + Slideshow + Close fit cleanly */
+.pr-lightbox--android .yarl__toolbar {
+  gap: 2px;
+  padding-left: 8px;
+  padding-right: 8px;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+
+.pr-lightbox--android .pr-lightbox-btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  margin-right: 2px;
+}
+
+.pr-lightbox--android .yarl__button {
+  padding: 6px;
 }
 
 .pr-lightbox-footer {

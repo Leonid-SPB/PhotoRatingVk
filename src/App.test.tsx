@@ -10,7 +10,7 @@ describe('App end-to-end flows', () => {
     localStorage.clear();
   });
 
-  it('shows first-run Welcome modal, builds rating, posts to Wall/Story, copies deep-link, toggles language, and keeps footer free of cross-promo', async () => {
+  it('shows first-run Welcome modal, builds rating, shares Story, copies deep-link, toggles language, and keeps footer free of cross-promo', async () => {
     const launchParams = parseLaunchParams('?mock=1&vk_language=ru', '');
     const bridge = createMockVkBridge(100001);
 
@@ -41,12 +41,8 @@ describe('App end-to-end flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Топ-10' }));
     expect(screen.getAllByText(/Выбрано:/)[0]).toHaveTextContent('10');
 
-    // Bottom Action Bar: Wall Post, Story, Copy Link
-    fireEvent.click(screen.getByRole('button', { name: /На стену/i }));
-    await waitFor(() => {
-      expect(bridge.mockState.wallPosts).toHaveLength(1);
-    });
-    expect(bridge.mockState.wallPosts[0]?.attachments?.split(',')).toHaveLength(10);
+    // Bottom Action Bar: Story, Copy Link (no Wall Post)
+    expect(screen.queryByRole('button', { name: /На стену/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'В историю' }));
     await waitFor(() => {
@@ -113,5 +109,24 @@ describe('App end-to-end flows', () => {
     await waitFor(() => {
       expect(screen.getByText('Алексей Смирнов')).toBeInTheDocument();
     });
+  });
+
+  it('uses compact "Select" target button on mobile Android while keeping descriptive label on desktop', async () => {
+    const androidParams = parseLaunchParams(
+      '?mock=1&vk_language=en&vk_platform=mobile_android',
+      '',
+    );
+    const bridge = createMockVkBridge(100001);
+    render(<App launchParams={androidParams} bridge={bridge} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Welcome!')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Get Started' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Select User / Community' })).not.toBeInTheDocument();
   });
 });

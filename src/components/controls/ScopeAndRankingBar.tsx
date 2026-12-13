@@ -37,6 +37,7 @@ interface ScopeAndRankingBarProps {
   serviceAlbums: ServiceAlbumToggles;
   preScanFilter: PreScanFilter;
   busy: boolean;
+  isAndroid?: boolean;
   onSelectAlbum: (albumId: 'all' | number) => void;
   onRefreshAlbums: () => void;
   onChangeMetric: (metric: RankingMetric) => void;
@@ -63,6 +64,7 @@ export function ScopeAndRankingBar({
   serviceAlbums,
   preScanFilter,
   busy,
+  isAndroid = false,
   onSelectAlbum,
   onRefreshAlbums,
   onChangeMetric,
@@ -276,30 +278,71 @@ export function ScopeAndRankingBar({
           </div>
 
           <Div>
-            <ButtonGroup mode="horizontal" gap="s" stretched={false}>
-              <Button size="s" mode="secondary" disabled={busy} onClick={() => applyPreset('all')}>
-                {t('presetAllTime')}
-              </Button>
-              <Button
-                size="s"
-                mode="secondary"
-                disabled={busy}
-                onClick={() => applyPreset('this_year')}
-              >
-                {t('presetThisYear')}
-              </Button>
-              <Button
-                size="s"
-                mode="secondary"
-                disabled={busy}
-                onClick={() => applyPreset('last_year')}
-              >
-                {t('presetLastYear')}
-              </Button>
-              <Button size="s" mode="secondary" disabled={busy} onClick={() => applyPreset('30d')}>
-                {t('presetLast30Days')}
-              </Button>
-            </ButtonGroup>
+            {isAndroid ? (
+              <div className="pr-date-presets--android">
+                <Button
+                  size="s"
+                  mode="secondary"
+                  stretched
+                  disabled={busy}
+                  onClick={() => applyPreset('all')}
+                >
+                  {t('presetAllTime')}
+                </Button>
+                <Button
+                  size="s"
+                  mode="secondary"
+                  stretched
+                  disabled={busy}
+                  onClick={() => applyPreset('this_year')}
+                >
+                  {t('presetThisYear')}
+                </Button>
+                <Button
+                  size="s"
+                  mode="secondary"
+                  stretched
+                  disabled={busy}
+                  onClick={() => applyPreset('last_year')}
+                >
+                  {t('presetLastYear')}
+                </Button>
+                <Button
+                  size="s"
+                  mode="secondary"
+                  stretched
+                  disabled={busy}
+                  onClick={() => applyPreset('30d')}
+                >
+                  {t('presetLast30Days')}
+                </Button>
+              </div>
+            ) : (
+              <ButtonGroup mode="horizontal" gap="s" stretched={false}>
+                <Button size="s" mode="secondary" disabled={busy} onClick={() => applyPreset('all')}>
+                  {t('presetAllTime')}
+                </Button>
+                <Button
+                  size="s"
+                  mode="secondary"
+                  disabled={busy}
+                  onClick={() => applyPreset('this_year')}
+                >
+                  {t('presetThisYear')}
+                </Button>
+                <Button
+                  size="s"
+                  mode="secondary"
+                  disabled={busy}
+                  onClick={() => applyPreset('last_year')}
+                >
+                  {t('presetLastYear')}
+                </Button>
+                <Button size="s" mode="secondary" disabled={busy} onClick={() => applyPreset('30d')}>
+                  {t('presetLast30Days')}
+                </Button>
+              </ButtonGroup>
+            )}
           </Div>
         </div>
       )}

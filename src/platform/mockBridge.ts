@@ -7,8 +7,6 @@ import type {
   VkApiCallParams,
   VkBridgeAdapter,
   VkConfigUpdate,
-  WallPostBoxParams,
-  WallPostBoxResult,
 } from './vkBridge';
 
 interface MockUserRecord {
@@ -97,7 +95,6 @@ function buildMockPhotosForOwner(
 }
 
 export interface MockBridgeState {
-  wallPosts: WallPostBoxParams[];
   stories: StoryBoxParams[];
   copiedTexts: string[];
   locations: string[];
@@ -264,7 +261,6 @@ export function createMockVkBridge(userId: number = 100001): MockVkBridgeAdapter
   photosByOwner.set(eventOwnerId, buildMockPhotosForOwner(eventOwnerId, eventAlbums, 60000));
 
   const mockState: MockBridgeState = {
-    wallPosts: [],
     stories: [],
     copiedTexts: [],
     locations: [],
@@ -539,11 +535,6 @@ export function createMockVkBridge(userId: number = 100001): MockVkBridgeAdapter
 
     async resizeWindow(_width: number, _height: number): Promise<void> {
       return undefined;
-    },
-
-    async showWallPostBox(params: WallPostBoxParams): Promise<WallPostBoxResult> {
-      mockState.wallPosts.push(params);
-      return { postId: 900000 + mockState.wallPosts.length };
     },
 
     async showStoryBox(params: StoryBoxParams): Promise<boolean> {

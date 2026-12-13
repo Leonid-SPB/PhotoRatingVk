@@ -6,10 +6,11 @@ import { useI18n } from '../../i18n';
 interface TargetBarProps {
   target: RatingTarget | null;
   disabled: boolean;
+  isMobile?: boolean;
   onOpenPicker: () => void;
 }
 
-export function TargetBar({ target, disabled, onOpenPicker }: TargetBarProps) {
+export function TargetBar({ target, disabled, isMobile = false, onOpenPicker }: TargetBarProps) {
   const { t } = useI18n();
 
   const typeBadge = target
@@ -29,6 +30,7 @@ export function TargetBar({ target, disabled, onOpenPicker }: TargetBarProps) {
   return (
     <Group>
       <SimpleCell
+        className="pr-target-cell"
         disabled={disabled}
         onClick={disabled ? undefined : onOpenPicker}
         before={
@@ -60,7 +62,7 @@ export function TargetBar({ target, disabled, onOpenPicker }: TargetBarProps) {
               onOpenPicker();
             }}
           >
-            {t('targetChange')}
+            {isMobile ? t('targetChangeMobile') : t('targetChange')}
           </Button>
         }
       >

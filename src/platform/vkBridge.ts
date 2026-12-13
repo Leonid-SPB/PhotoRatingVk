@@ -27,18 +27,8 @@ export type BridgeSupportedMethod =
   | 'VKWebAppShare'
   | 'VKWebAppCopyText'
   | 'VKWebAppSetLocation'
-  | 'VKWebAppShowWallPostBox'
   | 'VKWebAppShowStoryBox'
   | 'VKWebAppResizeWindow';
-
-export interface WallPostBoxParams {
-  message: string;
-  attachments?: string;
-}
-
-export interface WallPostBoxResult {
-  postId?: number;
-}
 
 export interface StoryBoxAttachment {
   text: 'open' | 'view' | 'go_to' | 'more';
@@ -129,7 +119,6 @@ export interface VkBridgeAdapter {
   setLocation(location: string): Promise<void>;
   supports(method: BridgeSupportedMethod): Promise<boolean>;
   resizeWindow(width: number, height: number): Promise<void>;
-  showWallPostBox(params: WallPostBoxParams): Promise<WallPostBoxResult>;
   showStoryBox(params: StoryBoxParams): Promise<boolean>;
   copyText(text: string): Promise<boolean>;
   addToFavorites(): Promise<boolean>;
@@ -279,16 +268,6 @@ function createRealVkBridge(): VkBridgeAdapter {
       } catch {
         // Ignore resize failures on hosts that lock iframe dimensions
       }
-    },
-
-    async showWallPostBox(params: WallPostBoxParams): Promise<WallPostBoxResult> {
-      const res = await vkBridge.send('VKWebAppShowWallPostBox', {
-        message: params.message,
-        attachments: params.attachments,
-      });
-      return {
-        postId: typeof res.post_id === 'number' ? res.post_id : undefined,
-      };
     },
 
     async showStoryBox(params: StoryBoxParams): Promise<boolean> {

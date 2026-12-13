@@ -67,9 +67,9 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Нажатие на фото открывает полноэкранную галерею со слайдшоу; галочка в углу, Shift+Click и долгое нажатие позволяют выбрать любое число фото.',
       },
       {
-        title: 'Стена, Истории и Экспорт',
+        title: 'Истории, ссылки и экспорт',
         description:
-          'Публикация до 10 фото на стену, генерация вертикальной карточки 9:16 для VK Историй, прямая ссылка на рейтинг и экспорт в ZIP-архив или HTML-галерею.',
+          'Генерация вертикальной карточки 9:16 для VK Историй, прямая ссылка на рейтинг и экспорт в ZIP-архив или HTML-галерею.',
       },
     ],
     howToHeading: 'Пошаговые инструкции',
@@ -96,10 +96,9 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
       },
       {
         id: 'share',
-        title: 'Как опубликовать на стену, в Историю или скачать',
+        title: 'Как поделиться в Истории или скачать фото',
         steps: [
           'Отметьте нужные фотографии галочкой в правом верхнем углу (или нажмите «Топ-10» / «Страница»).',
-          'Нажмите «На стену» — если ничего не выбрано, автоматически прикрепятся Топ-10 фотографий и ссылка на рейтинг.',
           'Нажмите «В историю», чтобы создать вертикальную карточку-коллаж 9:16 с кликабельной ссылкой на рейтинг.',
           'Нажмите «Экспорт», чтобы скачать все выбранные (или все отфильтрованные) фотографии в ZIP-архиве с офлайн-галереей.',
         ],
@@ -112,12 +111,6 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         question: 'Почему у некоторых пользователей не находятся фото?',
         answer:
           'Если страница закрыта настройками приватности ВКонтакте или вы не в друзьях, VK API ограничивает доступ к фотографиям. Альбом «Сохранённые» также обычно скрыт у других пользователей и отсутствует у сообществ.',
-      },
-      {
-        id: 'wall10',
-        question: 'Почему на стену прикрепляется не более 10 фото?',
-        answer:
-          'Это ограничение платформы ВКонтакте на число вложений в одной записи на стене. При этом выбирать в приложении можно сколько угодно фото — все они попадут в ZIP-экспорт, а на стену пойдут первые 10 выбранных.',
       },
       {
         id: 'pause',
@@ -155,9 +148,9 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Tap any photo to open the fullscreen Lightbox with slideshow; use the corner checkbox, Shift+Click, or long-press to select any number of photos.',
       },
       {
-        title: 'Wall Post, Stories & Export',
+        title: 'Stories, Deep-Links & Export',
         description:
-          'Post up to 10 photos to your VK wall, generate a 9:16 VK Story rating collage card, share a deep-link, or export photos as a ZIP archive / HTML gallery.',
+          'Generate a 9:16 VK Story rating collage card, share a deep-link, or export photos as a ZIP archive / HTML gallery.',
       },
     ],
     howToHeading: 'How-To Guides',
@@ -184,10 +177,9 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
       },
       {
         id: 'share',
-        title: 'Posting to Wall, VK Stories & Exporting',
+        title: 'Sharing to VK Stories & Exporting',
         steps: [
           'Select photos via the corner checkboxes (or use "Top 10" / "Page").',
-          'Click "Post to Wall" — attaches selected photos (first 10 if >10, or Top 10 if none selected) plus a deep-link.',
           'Click "Story" to render a 9:16 collage card with a clickable link sticker back to the rating.',
           'Click "Export" to download all selected (or all filtered) photos as a ZIP archive or standalone HTML gallery.',
         ],
@@ -200,12 +192,6 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         question: 'Why are no photos found for some users?',
         answer:
           'If a profile is private under VK settings, VK API restricts photo access. Saved Photos (-15) is also typically private for other users and does not exist for communities.',
-      },
-      {
-        id: 'wall10',
-        question: 'Why does Wall Post attach at most 10 photos?',
-        answer:
-          'VK limits wall posts to 10 attachments. You can still select unlimited photos in the app — Export includes all of them, while Wall Post uses the first 10.',
       },
       {
         id: 'pause',

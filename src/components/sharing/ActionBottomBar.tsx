@@ -4,9 +4,7 @@ import {
   Icon20DownloadOutline,
   Icon20ShareOutline,
   Icon20StoryOutline,
-  Icon20WriteOutline,
 } from '@vkontakte/icons';
-import { APP_CONFIG } from '../../config/constants';
 import { useI18n } from '../../i18n';
 
 interface ActionBottomBarProps {
@@ -15,7 +13,6 @@ interface ActionBottomBarProps {
   selectedCount: number;
   busy: boolean;
   storyGenerating: boolean;
-  onPostToWall: () => void;
   onShareStory: () => void;
   onExport: () => void;
   onCopyLink: () => void;
@@ -28,7 +25,6 @@ export function ActionBottomBar({
   selectedCount,
   busy,
   storyGenerating,
-  onPostToWall,
   onShareStory,
   onExport,
   onCopyLink,
@@ -39,11 +35,6 @@ export function ActionBottomBar({
   if (!visible || filteredCount === 0) {
     return null;
   }
-
-  const wallAttachCount =
-    selectedCount > 0
-      ? Math.min(selectedCount, APP_CONFIG.WALL_POST_MAX_PHOTOS)
-      : Math.min(filteredCount, APP_CONFIG.WALL_POST_MAX_PHOTOS);
 
   const exportCount = selectedCount > 0 ? selectedCount : filteredCount;
 
@@ -56,13 +47,10 @@ export function ActionBottomBar({
             {selectedCount > 0 ? (
               <>
                 {t('selectedCountLabel')}: <strong>{selectedCount}</strong>
-                {selectedCount > APP_CONFIG.WALL_POST_MAX_PHOTOS
-                  ? ` (${t('wallPostMaxHint')})`
-                  : ''}
               </>
             ) : (
               <>
-                {t('bottomBarDefaultHint')} ({wallAttachCount})
+                {t('bottomBarReadyHint')}: <strong>{filteredCount}</strong>
               </>
             )}
           </Footnote>
@@ -72,17 +60,6 @@ export function ActionBottomBar({
           <Button
             size="s"
             mode="primary"
-            disabled={busy}
-            before={<Icon20WriteOutline />}
-            title={t('tooltipPostToWall')}
-            onClick={onPostToWall}
-          >
-            {t('postToWall')} ({wallAttachCount})
-          </Button>
-
-          <Button
-            size="s"
-            mode="secondary"
             disabled={busy || storyGenerating}
             before={storyGenerating ? <Spinner size="s" /> : <Icon20StoryOutline />}
             title={t('tooltipShareStory')}
