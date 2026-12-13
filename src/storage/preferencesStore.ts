@@ -25,6 +25,7 @@ export const DEFAULT_POST_SCAN_FILTER: PostScanFilter = {
   minLikes: null,
   minComments: null,
   minReposts: null,
+  minEngagement: null,
   dateFrom: null,
   dateTo: null,
   textQuery: '',
@@ -34,7 +35,7 @@ export const DEFAULT_POST_SCAN_FILTER: PostScanFilter = {
 export const DEFAULT_PREFERENCES: UserPreferencesV1 = {
   version: 1,
   language: 'auto',
-  rankingMetric: 'likes',
+  rankingMetric: 'engagement',
   topN: 500,
   serviceAlbums: { ...DEFAULT_SERVICE_ALBUMS },
   preScanFilter: { ...DEFAULT_PRE_SCAN_FILTER },
@@ -42,6 +43,7 @@ export const DEFAULT_PREFERENCES: UserPreferencesV1 = {
     minLikes: null,
     minComments: null,
     minReposts: null,
+    minEngagement: null,
   },
   welcomed: false,
   ratedPromptDismissed: false,
@@ -53,10 +55,20 @@ const UserPreferencesV1Schema = z.object({
   version: z.literal(1).catch(1),
   language: z.enum(['auto', 'ru', 'en']).catch('auto'),
   rankingMetric: z
-    .enum(['likes', 'comments', 'reposts', 'engagement', 'date'])
-    .catch('likes'),
+    .enum(['engagement', 'likes', 'comments', 'reposts', 'date'])
+    .catch('engagement'),
   topN: z
-    .union([z.literal(100), z.literal(500), z.literal(1000), z.literal('all')])
+    .union([
+      z.literal(50),
+      z.literal(100),
+      z.literal(200),
+      z.literal(300),
+      z.literal(500),
+      z.literal(1000),
+      z.literal(5000),
+      z.literal(10000),
+      z.literal('all'),
+    ])
     .catch(500),
   serviceAlbums: z
     .object({
@@ -76,8 +88,9 @@ const UserPreferencesV1Schema = z.object({
       minLikes: z.number().int().nonnegative().nullable().catch(null),
       minComments: z.number().int().nonnegative().nullable().catch(null),
       minReposts: z.number().int().nonnegative().nullable().catch(null),
+      minEngagement: z.number().int().nonnegative().nullable().catch(null),
     })
-    .catch({ minLikes: null, minComments: null, minReposts: null }),
+    .catch({ minLikes: null, minComments: null, minReposts: null, minEngagement: null }),
   welcomed: z.boolean().catch(false),
   ratedPromptDismissed: z.boolean().catch(false),
 });

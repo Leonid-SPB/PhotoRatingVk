@@ -60,12 +60,6 @@ export function createAppRuntime(options: CreateAppRuntimeOptions): AppRuntime {
           return newToken;
         }
       : undefined,
-    onCaptchaRequired: () => {
-      if (taskEngine.getSnapshot().status === 'running') {
-        taskEngine.pause('captcha');
-      }
-      return undefined;
-    },
   });
 
   const endpoints = new VkApiEndpoints(apiClient);

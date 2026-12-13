@@ -17,12 +17,16 @@ function makePhoto(id: number): VkPhoto {
 }
 
 describe('storyCardGenerator', () => {
-  it('picks balanced collage photo counts (1, 4, 6, 9)', () => {
+  it('picks balanced collage photo counts by default and preserves exact 2..9 user selections', () => {
     const mk = (n: number) => Array.from({ length: n }, (_, i) => makePhoto(i + 1));
     expect(pickStoryCollagePhotos(mk(1))).toHaveLength(1);
     expect(pickStoryCollagePhotos(mk(5))).toHaveLength(4);
     expect(pickStoryCollagePhotos(mk(7))).toHaveLength(6);
     expect(pickStoryCollagePhotos(mk(12))).toHaveLength(9);
+
+    expect(pickStoryCollagePhotos(mk(5), true)).toHaveLength(5);
+    expect(pickStoryCollagePhotos(mk(7), true)).toHaveLength(7);
+    expect(pickStoryCollagePhotos(mk(12), true)).toHaveLength(9);
   });
 
   it('falls back cleanly to direct hero photo URL + clickable deep-link attachment when CORS fails', async () => {

@@ -78,7 +78,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         id: 'target',
         title: 'Как выбрать пользователя или сообщество',
         steps: [
-          'Нажмите кнопку «Выбрать» в верхней карточке цели.',
+          'Нажмите кнопку «Выбрать пользователя / сообщество» в верхней карточке цели.',
           'Найдите нужного друга или сообщество во вкладках с мгновенным поиском, либо откройте вкладку «Ссылка / ID».',
           'Вставьте ссылку (например, https://vk.ru/tproger), короткое имя (durov) или ID (-45558877) и нажмите «Найти».',
         ],
@@ -89,8 +89,8 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         title: 'Как построить рейтинг за период или по альбому',
         steps: [
           'Выберите «(Все альбомы)» или конкретный альбом из списка.',
-          'Выберите метрику рейтинга и лимит (100, 500, 1 000 или Все).',
-          'При необходимости раскройте «Период и служебные альбомы», чтобы включить/отключить Стену, Профиль, Сохранённые или задать даты.',
+          'Выберите метрику рейтинга (по умолчанию — вовлечённость) и лимит (от 50 до 10 000 или Все).',
+          'При необходимости раскройте «Дополнительные параметры», чтобы включить/отключить Стену, Профиль, Сохранённые или задать даты.',
           'Нажмите «Рейтинг!». На больших сообществах можно поставить сканирование на Паузу или нажать «Стоп и показать», чтобы сразу увидеть собранный топ.',
         ],
       },
@@ -166,7 +166,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         id: 'target',
         title: 'Selecting a user or community',
         steps: [
-          'Click "Change" on the target card at the top.',
+          'Click "Select User / Community" on the target card at the top.',
           'Search your Friends or Communities tabs, or switch to the "Link / ID" tab.',
           'Paste a VK URL (e.g., https://vk.ru/tproger), screen name (durov), or ID (-45558877) and click "Find".',
         ],
@@ -177,8 +177,8 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         title: 'Building a rating by album or date period',
         steps: [
           'Choose "(All albums)" or pick a specific album.',
-          'Select your ranking metric and Top-N limit (100, 500, 1,000, or All).',
-          'Optionally expand "Date period & service albums" to toggle Wall/Profile/Saved or choose a date range.',
+          'Select your ranking metric (Engagement by default) and Top-N limit (50 up to 10,000, or All).',
+          'Optionally expand "Additional parameters" to toggle Wall/Profile/Saved or choose a date range.',
           'Click "Build Rating!". On large communities you can Pause/Resume or click "Stop & Show" to view partial top results immediately.',
         ],
       },

@@ -87,17 +87,22 @@ export function ScopeAndRankingBar({
   ];
 
   const metricOptions: Array<{ label: string; value: RankingMetric }> = [
+    { label: t('metricEngagement'), value: 'engagement' },
     { label: t('metricLikes'), value: 'likes' },
     { label: t('metricComments'), value: 'comments' },
     { label: t('metricReposts'), value: 'reposts' },
-    { label: t('metricEngagement'), value: 'engagement' },
     { label: t('metricDate'), value: 'date' },
   ];
 
   const topNOptions: Array<{ label: string; value: string }> = [
+    { label: '50', value: '50' },
     { label: '100', value: '100' },
+    { label: '200', value: '200' },
+    { label: '300', value: '300' },
     { label: '500', value: '500' },
     { label: '1 000', value: '1000' },
+    { label: '5 000', value: '5000' },
+    { label: '10 000', value: '10000' },
     { label: t('topNAll'), value: 'all' },
   ];
 
@@ -119,7 +124,7 @@ export function ScopeAndRankingBar({
   return (
     <Group>
       <div className="pr-controls-grid">
-        <FormItem top={t('albumLabel')} className="pr-control-album">
+        <FormItem top={t('albumLabel')} className="pr-control-album" title={t('tooltipAlbumSelect')}>
           <div className="pr-inline-row">
             <div style={{ flex: 1, minWidth: 0 }}>
               <Select
@@ -134,6 +139,7 @@ export function ScopeAndRankingBar({
             </div>
             <IconButton
               label={t('albumRefreshTitle')}
+              title={t('albumRefreshTitle')}
               disabled={busy || albumsLoading || !target}
               onClick={onRefreshAlbums}
             >
@@ -142,7 +148,11 @@ export function ScopeAndRankingBar({
           </div>
         </FormItem>
 
-        <FormItem top={t('rankingMetricLabel')} className="pr-control-metric">
+        <FormItem
+          top={t('rankingMetricLabel')}
+          className="pr-control-metric"
+          title={t('tooltipMetricSelect')}
+        >
           <Select
             disabled={busy}
             value={rankingMetric}
@@ -151,7 +161,7 @@ export function ScopeAndRankingBar({
           />
         </FormItem>
 
-        <FormItem top={t('topNLabel')} className="pr-control-topn">
+        <FormItem top={t('topNLabel')} className="pr-control-topn" title={t('tooltipTopNSelect')}>
           <Select
             disabled={busy}
             value={String(topN)}
@@ -168,6 +178,7 @@ export function ScopeAndRankingBar({
             size="l"
             stretched
             disabled={busy || !target}
+            title={t('tooltipBuildRating')}
             onClick={onBuildRating}
           >
             {t('buildRating')}
@@ -179,6 +190,7 @@ export function ScopeAndRankingBar({
         <Button
           size="s"
           mode="tertiary"
+          title={t('tooltipExtraOptions')}
           after={
             optionsExpanded ? (
               <Icon24ChevronUp width={18} height={18} />
@@ -202,6 +214,7 @@ export function ScopeAndRankingBar({
                 <Checkbox
                   disabled={busy}
                   checked={serviceAlbums.wall}
+                  title={t('tooltipServiceWall')}
                   onChange={(e) => onChangeServiceAlbums({ wall: e.target.checked })}
                 >
                   {t('serviceAlbumWall')}
@@ -209,6 +222,7 @@ export function ScopeAndRankingBar({
                 <Checkbox
                   disabled={busy}
                   checked={serviceAlbums.profile}
+                  title={t('tooltipServiceProfile')}
                   onChange={(e) => onChangeServiceAlbums({ profile: e.target.checked })}
                 >
                   {t('serviceAlbumProfile')}
@@ -217,6 +231,7 @@ export function ScopeAndRankingBar({
                   <Checkbox
                     disabled={busy}
                     checked={serviceAlbums.saved}
+                    title={t('tooltipServiceSaved')}
                     onChange={(e) => onChangeServiceAlbums({ saved: e.target.checked })}
                   >
                     {t('serviceAlbumSaved')}
@@ -227,7 +242,7 @@ export function ScopeAndRankingBar({
           )}
 
           <div className="pr-date-grid">
-            <FormItem top={t('dateFromLabel')}>
+            <FormItem top={t('dateFromLabel')} title={t('tooltipDateFrom')}>
               <Input
                 type="date"
                 disabled={busy}
@@ -237,7 +252,7 @@ export function ScopeAndRankingBar({
                 }
               />
             </FormItem>
-            <FormItem top={t('dateToLabel')}>
+            <FormItem top={t('dateToLabel')} title={t('tooltipDateTo')}>
               <Input
                 type="date"
                 disabled={busy}

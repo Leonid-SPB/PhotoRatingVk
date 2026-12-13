@@ -61,7 +61,7 @@ function buildBatchScriptCore(apiCallExpr: string, params: ScanBatchScriptParams
     'var pages=[];var tot=0;var scn=0;var c=0;var dn=0;' +
     'while(c<maxC){' +
     `var r=${apiCallExpr};` +
-    'if(!r){return {total:tot,scanned:scn,pages:pages,nextOffset:off,done:1,access_denied:1};}' +
+    'if(!r){if(scn==0){return {total:tot,scanned:scn,pages:pages,nextOffset:off,done:1,access_denied:1,partial_error:0};}return {total:tot,scanned:scn,pages:pages,nextOffset:off,done:0,access_denied:0,partial_error:1};}' +
     'tot=r.count;' +
     'var its=r.items;' +
     'var len=its.length;' +
@@ -71,7 +71,7 @@ function buildBatchScriptCore(apiCallExpr: string, params: ScanBatchScriptParams
     'if(off>=tot){dn=1;c=maxC;}else{c=c+1;}' +
     '}' +
     '}' +
-    'return {total:tot,scanned:scn,pages:pages,nextOffset:off,done:dn,access_denied:0};'
+    'return {total:tot,scanned:scn,pages:pages,nextOffset:off,done:dn,access_denied:0,partial_error:0};'
   );
 }
 

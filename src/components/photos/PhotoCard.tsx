@@ -1,13 +1,14 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon20CheckBoxOff, Icon20CheckBoxOn } from '@vkontakte/icons';
 import { APP_CONFIG } from '../../config/constants';
-import { getPhotoThumbUrl } from '../../domain/photos';
+import { getThumbnailCandidateUrls } from '../../domain/photos';
 import { getPhotoScore } from '../../domain/ranking';
 import type { RankingMetric, VkPhoto } from '../../domain/types';
 import { useI18n } from '../../i18n';
 
 const LONG_PRESS_MS = 450;
 const MOVE_TOLERANCE_PX = 10;
+const MAX_RETRY_PER_PRIMARY = 2;
 
 interface PhotoCardProps {
   photo: VkPhoto;
@@ -51,15 +52,25 @@ export const PhotoCard = memo(function PhotoCard({
   onToggleSelect,
 }: PhotoCardProps) {
   const { t } = useI18n();
-  const [imgSrc, setImgSrc] = useState(() => getPhotoThumbUrl(photo));
-  const [retryCount, setRetryCount] = useState(0);
+  const preferHiDpi = typeof window !== 'undefined' && (window.devicePixelRatio ?? 1) > 1.25;
+  const candidateUrls = useMemo(
+    () => getThumbnailCandidateUrls(photo, preferHiDpi),
+    [photo, preferHiDpi],
+  );
+  const [candidateIdx, setCandidateIdx] = useState(0);
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const longPressFired = useRef(false);
 
   useEffect(() => {
-    setImgSrc(getPhotoThumbUrl(photo));
-    setRetryCount(0);
+    setCandidateIdx(0);
+    setRetryAttempt(0);
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
   }, [photo]);
 
   useEffect(() => {
@@ -67,8 +78,13 @@ export const PhotoCard = memo(function PhotoCard({
       if (longPressTimer.current) {
         clearTimeout(longPressTimer.current);
       }
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+      }
     };
   }, []);
+
+  const imgSrc = candidateUrls[candidateIdx] ?? APP_CONFIG.FALLBACK_THUMB_URL;
 
   const clearLongPress = () => {
     if (longPressTimer.current) {
@@ -126,15 +142,32 @@ export const PhotoCard = memo(function PhotoCard({
         onTouchCancel={clearLongPress}
       >
         <img
+          key={`${candidateIdx}:${retryAttempt}`}
           src={imgSrc}
           alt={photo.text.trim() || `#${rank}`}
           loading="lazy"
+          decoding="async"
           className="pr-photo-img"
           onError={() => {
-            if (retryCount < 2 && imgSrc !== APP_CONFIG.FALLBACK_THUMB_URL) {
-              setRetryCount((c) => c + 1);
+            if (imgSrc === APP_CONFIG.FALLBACK_THUMB_URL) {
+              return;
+            }
+            if (candidateIdx + 1 < candidateUrls.length) {
+              setCandidateIdx((idx) => idx + 1);
+              return;
+            }
+            if (retryAttempt < MAX_RETRY_PER_PRIMARY) {
+              const nextAttempt = retryAttempt + 1;
+              if (retryTimerRef.current) {
+                clearTimeout(retryTimerRef.current);
+              }
+              retryTimerRef.current = setTimeout(() => {
+                retryTimerRef.current = null;
+                setCandidateIdx(0);
+                setRetryAttempt(nextAttempt);
+              }, 400 * nextAttempt);
             } else {
-              setImgSrc(APP_CONFIG.FALLBACK_THUMB_URL);
+              setCandidateIdx(candidateUrls.length);
             }
           }}
         />

@@ -53,14 +53,14 @@ describe('App end-to-end flows', () => {
       expect(bridge.mockState.stories).toHaveLength(1);
     });
 
-    fireEvent.click(screen.getByTitle('Копировать ссылку'));
+    fireEvent.click(screen.getByRole('button', { name: 'Ссылка' }));
     await waitFor(() => {
       expect(bridge.mockState.copiedTexts).toHaveLength(1);
     });
     expect(bridge.mockState.copiedTexts[0]).toContain('https://vk.ru/app54931713#');
 
     // Language toggle + Help modal
-    fireEvent.click(screen.getByLabelText('Switch to English'));
+    fireEvent.click(screen.getByLabelText('Переключить язык интерфейса (RU / EN)'));
     expect(screen.getByText('Photo Rating 3.0')).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText('Help'));

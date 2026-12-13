@@ -46,4 +46,33 @@ describe('PhotoCard unambiguous interactions', () => {
     expect(onToggleSelect).toHaveBeenCalledWith(SAMPLE_PHOTO, 0, true);
     expect(onOpenLightbox).toHaveBeenCalledTimes(1);
   });
+
+  it('cycles thumbnail candidate URLs on error instead of stalling on the same URL', () => {
+    const multiSizePhoto: VkPhoto = {
+      ...SAMPLE_PHOTO,
+      sizes: [
+        { type: 'p', url: 'https://img/p.jpg', width: 320, height: 220 },
+        { type: 'm', url: 'https://img/m.jpg', width: 130, height: 90 },
+      ],
+    };
+
+    render(
+      <I18nProvider initialLanguage="en">
+        <PhotoCard
+          photo={multiSizePhoto}
+          rank={1}
+          pageIndex={0}
+          metric="engagement"
+          selected={false}
+          onOpenLightbox={vi.fn()}
+          onToggleSelect={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    const img = screen.getByRole('img');
+    expect(img).toHaveAttribute('src', 'https://img/p.jpg');
+    fireEvent.error(img);
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'https://img/m.jpg');
+  });
 });

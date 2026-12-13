@@ -9,7 +9,7 @@ import {
   Input,
   ModalPage,
   ModalPageHeader,
-  PanelHeaderClose,
+  PanelHeaderButton,
   Placeholder,
   Search,
   SimpleCell,
@@ -17,7 +17,12 @@ import {
   Tabs,
   TabsItem,
 } from '@vkontakte/vkui';
-import { Icon20DeleteOutline, Icon20UsersOutline, Icon28UserOutline } from '@vkontakte/icons';
+import {
+  Icon20DeleteOutline,
+  Icon20UsersOutline,
+  Icon24Cancel,
+  Icon28UserOutline,
+} from '@vkontakte/icons';
 import { parseTargetInput } from '../../domain/targetParser';
 import type { RatingTarget, RecentTargetEntry } from '../../domain/types';
 import { useI18n } from '../../i18n';
@@ -121,230 +126,245 @@ export function TargetPickerModal({
   return (
     <ModalPage
       id={id}
+      className="pr-target-picker-modal"
+      hideCloseButton
       onClose={onClose}
-      settlingHeight={100}
       header={
-        <ModalPageHeader before={<PanelHeaderClose onClick={onClose} />}>
-          {t('targetSelectTitle')}
+        <ModalPageHeader
+          after={
+            <PanelHeaderButton aria-label={t('close')} title={t('close')} onClick={onClose}>
+              <Icon24Cancel />
+            </PanelHeaderButton>
+          }
+        >
+          <span className="pr-modal-title">{t('targetSelectTitle')}</span>
         </ModalPageHeader>
       }
     >
-      <Tabs mode="secondary">
-        <TabsItem
-          selected={activeTab === 'friends'}
-          onClick={() => {
-            setActiveTab('friends');
-            setSearchQuery('');
-          }}
-        >
-          {t('targetTabFriends')}
-        </TabsItem>
-        <TabsItem
-          selected={activeTab === 'communities'}
-          onClick={() => {
-            setActiveTab('communities');
-            setSearchQuery('');
-          }}
-        >
-          {t('targetTabCommunities')}
-        </TabsItem>
-        <TabsItem
-          selected={activeTab === 'link'}
-          onClick={() => {
-            setActiveTab('link');
-            setResolveError(null);
-          }}
-        >
-          {t('targetTabLinkId')}
-        </TabsItem>
-        <TabsItem
-          selected={activeTab === 'recent'}
-          onClick={() => {
-            setActiveTab('recent');
-          }}
-        >
-          {t('targetTabRecent')}
-          {recentTargets.length > 0 ? ` (${recentTargets.length})` : ''}
-        </TabsItem>
-      </Tabs>
+      <div className="pr-picker-shell">
+        <Tabs mode="secondary" className="pr-picker-tabs">
+          <TabsItem
+            selected={activeTab === 'friends'}
+            onClick={() => {
+              setActiveTab('friends');
+              setSearchQuery('');
+            }}
+          >
+            {t('targetTabFriends')}
+          </TabsItem>
+          <TabsItem
+            selected={activeTab === 'communities'}
+            onClick={() => {
+              setActiveTab('communities');
+              setSearchQuery('');
+            }}
+          >
+            {t('targetTabCommunities')}
+          </TabsItem>
+          <TabsItem
+            selected={activeTab === 'link'}
+            onClick={() => {
+              setActiveTab('link');
+              setResolveError(null);
+            }}
+          >
+            {t('targetTabLinkId')}
+          </TabsItem>
+          <TabsItem
+            selected={activeTab === 'recent'}
+            onClick={() => {
+              setActiveTab('recent');
+            }}
+          >
+            {t('targetTabRecent')}
+            {recentTargets.length > 0 ? ` (${recentTargets.length})` : ''}
+          </TabsItem>
+        </Tabs>
 
-      {activeTab === 'friends' && (
-        <div>
-          <Search
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('targetSearchPlaceholder')}
-          />
+        <div className="pr-picker-body">
+          {activeTab === 'friends' && (
+            <div className="pr-picker-tab-pane">
+              <Search
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('targetSearchPlaceholder')}
+              />
 
-          {!grantedScopes.friends && (
-            <Placeholder
-              title={t('targetGrantFriendsTitle')}
-              action={
-                <Button size="m" onClick={() => void onGrantScope('friends')}>
-                  {t('targetGrantBtn')}
-                </Button>
-              }
-            >
-              {t('targetGrantFriendsText')}
-            </Placeholder>
-          )}
-
-          {filteredFriends.length === 0 ? (
-            <Placeholder>{t('targetEmptyFriends')}</Placeholder>
-          ) : (
-            <div className="pr-picker-list">
-              {filteredFriends.map((user) => (
-                <SimpleCell
-                  key={user.ownerId}
-                  onClick={() => handlePick(user)}
-                  before={<Avatar size={40} src={user.avatarUrl} fallbackIcon={<Icon28UserOutline />} />}
-                  subtitle={`${user.isSelf ? `${t('targetSelf')} · ` : ''}@${user.screenName}`}
-                >
-                  {user.title}
-                </SimpleCell>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'communities' && (
-        <div>
-          <Search
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('targetSearchPlaceholder')}
-          />
-
-          {!grantedScopes.groups ? (
-            <Placeholder
-              title={t('targetGrantGroupsTitle')}
-              action={
-                <Button size="m" onClick={() => void onGrantScope('groups')}>
-                  {t('targetGrantBtn')}
-                </Button>
-              }
-            >
-              {t('targetGrantGroupsText')}
-            </Placeholder>
-          ) : filteredCommunities.length === 0 ? (
-            <Placeholder>{t('targetEmptyCommunities')}</Placeholder>
-          ) : (
-            <div className="pr-picker-list">
-              {filteredCommunities.map((group) => (
-                <SimpleCell
-                  key={group.ownerId}
-                  onClick={() => handlePick(group)}
-                  before={
-                    <Avatar
-                      size={40}
-                      src={group.avatarUrl}
-                      fallbackIcon={<Icon20UsersOutline width={24} height={24} />}
-                    />
+              {!grantedScopes.friends && (
+                <Placeholder
+                  title={t('targetGrantFriendsTitle')}
+                  action={
+                    <Button size="m" onClick={() => void onGrantScope('friends')}>
+                      {t('targetGrantBtn')}
+                    </Button>
                   }
-                  subtitle={`${getCommunitySubtypeLabel(group.communitySubtype)} · @${group.screenName}`}
                 >
-                  {group.title}
-                </SimpleCell>
-              ))}
+                  {t('targetGrantFriendsText')}
+                </Placeholder>
+              )}
+
+              {filteredFriends.length === 0 ? (
+                <Placeholder>{t('targetEmptyFriends')}</Placeholder>
+              ) : (
+                <div className="pr-picker-list">
+                  {filteredFriends.map((user) => (
+                    <SimpleCell
+                      key={user.ownerId}
+                      onClick={() => handlePick(user)}
+                      before={<Avatar size={40} src={user.avatarUrl} fallbackIcon={<Icon28UserOutline />} />}
+                      subtitle={`${user.isSelf ? `${t('targetSelf')} · ` : ''}@${user.screenName}`}
+                    >
+                      {user.title}
+                    </SimpleCell>
+                  ))}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {activeTab === 'link' && (
-        <form onSubmit={(e) => void handleResolveSubmit(e)}>
-          <FormItem top={t('targetTabLinkId')}>
-            <Input
-              value={linkInput}
-              onChange={(e) => {
-                setLinkInput(e.target.value);
-                setResolveError(null);
-              }}
-              placeholder={t('targetPlaceholder')}
-              disabled={resolving}
-            />
-          </FormItem>
+          {activeTab === 'communities' && (
+            <div className="pr-picker-tab-pane">
+              <Search
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('targetSearchPlaceholder')}
+              />
 
-          {resolveError && (
-            <Div>
-              <FormStatus mode="error">{resolveError}</FormStatus>
-            </Div>
+              {!grantedScopes.groups ? (
+                <Placeholder
+                  title={t('targetGrantGroupsTitle')}
+                  action={
+                    <Button size="m" onClick={() => void onGrantScope('groups')}>
+                      {t('targetGrantBtn')}
+                    </Button>
+                  }
+                >
+                  {t('targetGrantGroupsText')}
+                </Placeholder>
+              ) : filteredCommunities.length === 0 ? (
+                <Placeholder>{t('targetEmptyCommunities')}</Placeholder>
+              ) : (
+                <div className="pr-picker-list">
+                  {filteredCommunities.map((group) => (
+                    <SimpleCell
+                      key={group.ownerId}
+                      onClick={() => handlePick(group)}
+                      before={
+                        <Avatar
+                          size={40}
+                          src={group.avatarUrl}
+                          fallbackIcon={<Icon20UsersOutline width={24} height={24} />}
+                        />
+                      }
+                      subtitle={`${getCommunitySubtypeLabel(group.communitySubtype)} · @${group.screenName}`}
+                    >
+                      {group.title}
+                    </SimpleCell>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
-          <Div>
-            <Button
-              type="submit"
-              size="l"
-              stretched
-              disabled={resolving || linkInput.trim().length === 0}
-              before={resolving ? <Spinner size="s" /> : undefined}
+          {activeTab === 'link' && (
+            <form
+              className="pr-picker-tab-pane"
+              onSubmit={(e) => void handleResolveSubmit(e)}
             >
-              {resolving ? t('targetResolving') : t('targetResolveBtn')}
-            </Button>
-          </Div>
-        </form>
-      )}
+              <FormItem top={t('targetTabLinkId')}>
+                <Input
+                  value={linkInput}
+                  onChange={(e) => {
+                    setLinkInput(e.target.value);
+                    setResolveError(null);
+                  }}
+                  placeholder={t('targetPlaceholder')}
+                  disabled={resolving}
+                />
+              </FormItem>
 
-      {activeTab === 'recent' && (
-        <div>
-          {recentTargets.length === 0 ? (
-            <Placeholder>{t('targetEmptyRecent')}</Placeholder>
-          ) : (
-            <>
-              <div className="pr-picker-list">
-                {recentTargets.map((entry) => (
-                  <SimpleCell
-                    key={entry.ownerId}
-                    onClick={() =>
-                      handlePick({
-                        ownerId: entry.ownerId,
-                        entityType: entry.entityType,
-                        communitySubtype: entry.communitySubtype,
-                        screenName: entry.screenName,
-                        title: entry.title,
-                        avatarUrl: entry.avatarUrl,
-                      })
-                    }
-                    before={
-                      <Avatar
-                        size={40}
-                        src={entry.avatarUrl}
-                        fallbackIcon={
-                          entry.entityType === 'community' ? (
-                            <Icon20UsersOutline width={24} height={24} />
-                          ) : (
-                            <Icon28UserOutline />
-                          )
-                        }
-                      />
-                    }
-                    subtitle={`@${entry.screenName}`}
-                    after={
-                      <IconButton
-                        label={t('taskDiscardBtn')}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRemoveRecent(entry.ownerId);
-                        }}
-                      >
-                        <Icon20DeleteOutline />
-                      </IconButton>
-                    }
-                  >
-                    {entry.title}
-                  </SimpleCell>
-                ))}
-              </div>
+              {resolveError && (
+                <Div>
+                  <FormStatus mode="error">{resolveError}</FormStatus>
+                </Div>
+              )}
+
               <Div>
-                <Button mode="tertiary" appearance="negative" stretched onClick={onClearRecent}>
-                  {t('targetClearRecent')}
+                <Button
+                  type="submit"
+                  size="l"
+                  stretched
+                  disabled={resolving || linkInput.trim().length === 0}
+                  before={resolving ? <Spinner size="s" /> : undefined}
+                >
+                  {resolving ? t('targetResolving') : t('targetResolveBtn')}
                 </Button>
               </Div>
-            </>
+            </form>
+          )}
+
+          {activeTab === 'recent' && (
+            <div className="pr-picker-tab-pane">
+              {recentTargets.length === 0 ? (
+                <Placeholder>{t('targetEmptyRecent')}</Placeholder>
+              ) : (
+                <>
+                  <div className="pr-picker-list">
+                    {recentTargets.map((entry) => (
+                      <SimpleCell
+                        key={entry.ownerId}
+                        onClick={() =>
+                          handlePick({
+                            ownerId: entry.ownerId,
+                            entityType: entry.entityType,
+                            communitySubtype: entry.communitySubtype,
+                            screenName: entry.screenName,
+                            title: entry.title,
+                            avatarUrl: entry.avatarUrl,
+                          })
+                        }
+                        before={
+                          <Avatar
+                            size={40}
+                            src={entry.avatarUrl}
+                            fallbackIcon={
+                              entry.entityType === 'community' ? (
+                                <Icon20UsersOutline width={24} height={24} />
+                              ) : (
+                                <Icon28UserOutline />
+                              )
+                            }
+                          />
+                        }
+                        subtitle={`@${entry.screenName}`}
+                        after={
+                          <IconButton
+                            label={t('taskDiscardBtn')}
+                            title={t('taskDiscardBtn')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onRemoveRecent(entry.ownerId);
+                            }}
+                          >
+                            <Icon20DeleteOutline />
+                          </IconButton>
+                        }
+                      >
+                        {entry.title}
+                      </SimpleCell>
+                    ))}
+                  </div>
+                  <Div>
+                    <Button mode="tertiary" appearance="negative" stretched onClick={onClearRecent}>
+                      {t('targetClearRecent')}
+                    </Button>
+                  </Div>
+                </>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </ModalPage>
   );
 }

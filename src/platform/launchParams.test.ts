@@ -44,9 +44,17 @@ describe('launchParams & deep-link hash parsing', () => {
       buildDeepLinkHash({
         uidGid: 'durov',
         albumId: 'all',
-        sort: 'likes',
+        sort: 'engagement',
       }),
     ).toBe('uidGid=durov&albumId=0');
+
+    expect(
+      buildDeepLinkHash({
+        uidGid: 'durov',
+        albumId: 'all',
+        sort: 'likes',
+      }),
+    ).toBe('uidGid=durov&albumId=0&sort=likes');
 
     expect(
       buildDeepLinkUrl({

@@ -18,6 +18,8 @@ export interface BuildStoryCardInput {
   lang: AppLanguage;
   appearance: AppearanceType;
   startRank?: number;
+  photoRanks?: number[];
+  preserveSelectionCount?: boolean;
   loadImageFn?: (url: string) => Promise<CanvasImageSource>;
 }
 
@@ -27,11 +29,46 @@ export interface BuiltStoryPayload {
   photoCount: number;
 }
 
-export function pickStoryCollagePhotos(photos: VkPhoto[]): VkPhoto[] {
+export function pickStoryCollagePhotos(
+  photos: VkPhoto[],
+  preserveSelectionCount = false,
+): VkPhoto[] {
+  if (preserveSelectionCount) {
+    return photos.slice(0, APP_CONFIG.STORY_MAX_COLLAGE_PHOTOS);
+  }
   if (photos.length <= 1) return photos.slice(0, 1);
   if (photos.length <= 5) return photos.slice(0, Math.min(4, photos.length));
   if (photos.length <= 8) return photos.slice(0, 6);
   return photos.slice(0, APP_CONFIG.STORY_MAX_COLLAGE_PHOTOS);
+}
+
+function getMetricHeaderLabel(metric: RankingMetric, lang: AppLanguage): string {
+  if (lang === 'en') {
+    switch (metric) {
+      case 'engagement':
+        return 'By engagement';
+      case 'likes':
+        return 'By likes';
+      case 'comments':
+        return 'By comments';
+      case 'reposts':
+        return 'By reposts';
+      case 'date':
+        return 'By date';
+    }
+  }
+  switch (metric) {
+    case 'engagement':
+      return 'По вовлечённости';
+    case 'likes':
+      return 'По лайкам';
+    case 'comments':
+      return 'По комментариям';
+    case 'reposts':
+      return 'По репостам';
+    case 'date':
+      return 'По дате';
+  }
 }
 
 function formatMetricPill(photo: VkPhoto, metric: RankingMetric): string {
@@ -157,7 +194,7 @@ function truncateCanvasText(
  * Canvas rendering is unavailable on the host device/WebView.
  */
 export async function buildStoryPayload(input: BuildStoryCardInput): Promise<BuiltStoryPayload> {
-  const chosen = pickStoryCollagePhotos(input.photos);
+  const chosen = pickStoryCollagePhotos(input.photos, input.preserveSelectionCount);
   const hero = chosen[0];
   if (!hero) {
     throw new Error('Cannot build story without photos');
@@ -207,9 +244,19 @@ export async function buildStoryPayload(input: BuildStoryCardInput): Promise<Bui
     if (!photo) continue;
     try {
       const image = await loader(getPhotoFullUrl(photo));
-      loadedEntries.push({ photo, rank: baseRank + i, image });
+      const rank = input.photoRanks?.[i] ?? baseRank + i;
+      loadedEntries.push({ photo, rank, image });
     } catch {
       // Skip individual CORS-failed image; fall back to direct URL if all fail
+    }
+  }
+
+  let avatarImage: CanvasImageSource | null = null;
+  if (input.target.avatarUrl && !input.target.avatarUrl.startsWith('data:')) {
+    try {
+      avatarImage = await loader(input.target.avatarUrl);
+    } catch {
+      // Avatar CORS failure is non-fatal
     }
   }
 
@@ -230,26 +277,43 @@ export async function buildStoryPayload(input: BuildStoryCardInput): Promise<Bui
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
 
-    // Header text
+    // Header text (with optional circular avatar)
     const titleColor = isDark ? '#FFFFFF' : '#18243E';
     const subColor = isDark ? 'rgba(255,255,255,0.75)' : 'rgba(24,36,62,0.72)';
 
-    ctx.textAlign = 'center';
-    ctx.fillStyle = titleColor;
-    ctx.font = '700 54px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const heading = truncateCanvasText(ctx, input.target.title, STORY_WIDTH - 120);
-    ctx.fillText(heading, STORY_WIDTH / 2, 165);
+    const avatarSize = 84;
+    ctx.font = '700 50px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const maxTitleWidth = avatarImage ? STORY_WIDTH - 220 : STORY_WIDTH - 120;
+    const heading = truncateCanvasText(ctx, input.target.title, maxTitleWidth);
 
-    const periodParts: string[] = [input.albumTitle];
+    if (avatarImage) {
+      const headingWidth = ctx.measureText(heading).width;
+      const totalHeaderWidth = avatarSize + 22 + headingWidth;
+      const startX = (STORY_WIDTH - totalHeaderWidth) / 2;
+      drawCoverImage(ctx, avatarImage, startX, 108, avatarSize, avatarSize, avatarSize / 2);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = titleColor;
+      ctx.fillText(heading, startX + avatarSize + 22, 168);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = titleColor;
+      ctx.fillText(heading, STORY_WIDTH / 2, 165);
+    }
+
+    const periodParts: string[] = [
+      input.albumTitle,
+      getMetricHeaderLabel(input.metric, input.lang),
+    ];
     if (input.preScanFilter.dateFrom || input.preScanFilter.dateTo) {
       periodParts.push(
         `${input.preScanFilter.dateFrom ?? '…'} — ${input.preScanFilter.dateTo ?? '…'}`,
       );
     }
+    ctx.textAlign = 'center';
     ctx.fillStyle = subColor;
-    ctx.font = '500 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = '500 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     const subtitle = truncateCanvasText(ctx, periodParts.join(' · '), STORY_WIDTH - 120);
-    ctx.fillText(subtitle, STORY_WIDTH / 2, 225);
+    ctx.fillText(subtitle, STORY_WIDTH / 2, 232);
 
     // Collage grid area
     const padX = 56;

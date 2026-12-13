@@ -72,56 +72,70 @@ export async function runExportTask(options: ExportTaskOptions): Promise<ExportT
         return { data: undefined };
       }
 
-      const entries: ZipPhotoEntry[] = [];
-      for (let i = 0; i < total; i += 1) {
-        await ctx.waitIfPaused();
-        if (ctx.signal.aborted) break;
+      const CONCURRENCY = 4;
+      const orderedEntries: Array<ZipPhotoEntry | null> = new Array(total).fill(null);
+      let nextIdx = 0;
 
-        const photo = options.photos[i];
-        if (!photo) continue;
+      const worker = async () => {
+        while (true) {
+          await ctx.waitIfPaused();
+          if (ctx.signal.aborted) break;
 
-        const url = getPhotoFullUrl(photo);
-        let bytes: Uint8Array | null = null;
-        let ext = 'jpg';
+          const i = nextIdx;
+          if (i >= total) break;
+          nextIdx += 1;
 
-        if (url && !url.startsWith('./')) {
-          for (let attempt = 0; attempt < 2; attempt += 1) {
-            if (ctx.signal.aborted) break;
-            try {
-              const resp = await fetchImpl(url, {
-                mode: 'cors',
-                credentials: 'omit',
-                signal: ctx.signal,
-              });
-              if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-              ext = guessExtension(resp.headers.get('content-type'), url);
-              const buf = await resp.arrayBuffer();
-              bytes = new Uint8Array(buf);
-              break;
-            } catch (err) {
-              if (ctx.signal.aborted) throw err;
+          const photo = options.photos[i];
+          if (!photo) continue;
+
+          const url = getPhotoFullUrl(photo);
+          let bytes: Uint8Array | null = null;
+          let ext = 'jpg';
+
+          if (url && !url.startsWith('./')) {
+            for (let attempt = 0; attempt < 2; attempt += 1) {
+              if (ctx.signal.aborted) break;
+              try {
+                const resp = await fetchImpl(url, {
+                  mode: 'cors',
+                  credentials: 'omit',
+                  signal: ctx.signal,
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                ext = guessExtension(resp.headers.get('content-type'), url);
+                const buf = await resp.arrayBuffer();
+                bytes = new Uint8Array(buf);
+                break;
+              } catch (err) {
+                if (ctx.signal.aborted) throw err;
+              }
             }
           }
-        }
 
-        if (bytes && bytes.byteLength > 0) {
-          const padRank = String(i + 1).padStart(4, '0');
-          const score = getPhotoScore(photo, options.context.metric);
-          entries.push({
-            photo,
-            fileName: `${padRank}_${options.context.metric}${score}_${photo.id}.${ext}`,
-            bytes,
+          if (bytes && bytes.byteLength > 0) {
+            const padRank = String(i + 1).padStart(4, '0');
+            const score = getPhotoScore(photo, options.context.metric);
+            orderedEntries[i] = {
+              photo,
+              fileName: `${padRank}_${options.context.metric}${score}_${photo.id}.${ext}`,
+              bytes,
+            };
+            downloadedCount += 1;
+          } else {
+            failedCount += 1;
+          }
+
+          ctx.reportProgress({
+            processed: downloadedCount + failedCount,
+            total,
           });
-          downloadedCount += 1;
-        } else {
-          failedCount += 1;
         }
+      };
 
-        ctx.reportProgress({
-          processed: downloadedCount + failedCount,
-          total,
-        });
-      }
+      const workerCount = Math.min(CONCURRENCY, total);
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+      const entries = orderedEntries.filter((e): e is ZipPhotoEntry => e !== null);
 
       if (ctx.signal.aborted) {
         return { data: undefined };

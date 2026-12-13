@@ -3,6 +3,7 @@ import type { VkApiEndpoints } from '../../api/endpoints';
 import { VkApiError } from '../../api/errors';
 import type { ExecuteScanBatchResult } from '../../api/validators';
 import { buildAlbumTitleMap } from '../../domain/albums';
+import { photoCanonicalKey } from '../../domain/photos';
 import {
   dateStringToEndTs,
   dateStringToStartTs,
@@ -153,6 +154,7 @@ export async function runRatingScan(
       let wasServerPruned: boolean;
       let collectedPhotos: VkPhoto[];
       let seenKeys: Set<string>;
+      const ratedSeenKeys = new Set<string>();
 
       if (resumeFromCheckpoint) {
         phases = resumeFromCheckpoint.phases.map((p) => ({ ...p }));
@@ -163,6 +165,9 @@ export async function runRatingScan(
         wasServerPruned = resumeFromCheckpoint.wasServerPruned;
         collectedPhotos = [...resumeFromCheckpoint.collectedPhotos];
         seenKeys = new Set(resumeFromCheckpoint.seenPhotoKeys);
+        for (const k of seenKeys) {
+          ratedSeenKeys.add(k);
+        }
       } else {
         phases = [];
         scannedPhotos = 0;
@@ -315,6 +320,14 @@ export async function runRatingScan(
                     );
             }
           } catch (err) {
+            if (err instanceof VkApiError && err.kind === 'captcha') {
+              taskEngine.pause('captcha');
+              await ctx.waitIfPaused();
+              if (ctx.isPartialStopRequested()) {
+                break;
+              }
+              continue;
+            }
             if (
               err instanceof VkApiError &&
               (err.kind === 'execute_overflow' || err.kind === 'transient') &&
@@ -335,14 +348,18 @@ export async function runRatingScan(
             break;
           }
 
-          // Apply pre-scan date bounds and compute rated count client-side in JS
+          // Apply pre-scan date bounds and compute unique rated count client-side in JS
           const periodItems: VkPhoto[] = [];
           let ratedInBatch = 0;
           for (const item of batch.items) {
             if (dateFromTs > 0 && item.date < dateFromTs) continue;
             if (dateToTs > 0 && item.date > dateToTs) continue;
+            const key = photoCanonicalKey(item);
             const sc = getPhotoScore(item, metric);
-            if (sc > 0) ratedInBatch += 1;
+            if (!ratedSeenKeys.has(key)) {
+              ratedSeenKeys.add(key);
+              if (sc > 0) ratedInBatch += 1;
+            }
             if (sc >= currentMinScore) {
               periodItems.push(item);
             }
@@ -370,7 +387,14 @@ export async function runRatingScan(
             totalPhotos += batch.total - phase.totalCount;
             phase.totalCount = batch.total;
           }
-          phase.done = batch.done || batch.scanned === 0;
+          if (batch.partialError) {
+            if (planIndex + 1 < BATCH_STEP_DOWN_LADDER.length) {
+              planIndex += 1;
+            }
+            phase.done = false;
+          } else {
+            phase.done = batch.done || batch.scanned === 0;
+          }
 
           ctx.reportProgress({
             processed: scannedPhotos,

@@ -141,6 +141,7 @@ export interface RatingWorkspaceState {
   ) => void;
   selectTopNPhotos: (photos: VkPhoto[], count: number) => void;
   toggleSelectPage: (pagePhotos: VkPhoto[]) => void;
+  toggleSelectAll: (allPhotos: VkPhoto[]) => void;
   clearSelection: () => void;
 
   setSavedCheckpoints: (checkpoints: RatingScanCheckpoint[]) => void;
@@ -164,7 +165,7 @@ function createInitialState() {
     albumsCache: {} as Record<number, VkAlbum[]>,
 
     selectedAlbumId: 'all' as 'all' | number,
-    rankingMetric: 'likes' as RankingMetric,
+    rankingMetric: 'engagement' as RankingMetric,
     topN: 500 as TopNLimit,
     serviceAlbums: { ...DEFAULT_SERVICE_ALBUMS },
     preScanFilter: { ...DEFAULT_PRE_SCAN_FILTER },
@@ -173,7 +174,7 @@ function createInitialState() {
     sessionCacheOrder: [] as string[],
     sessionCache: {} as Record<string, RatingResultSnapshot>,
 
-    displayMetric: 'likes' as RankingMetric,
+    displayMetric: 'engagement' as RankingMetric,
     reverseOrder: false,
     postScanFilter: { ...DEFAULT_POST_SCAN_FILTER },
     currentPage: 1,
@@ -204,14 +205,21 @@ export const useRatingStore = create<RatingWorkspaceState>((set, get) => ({
   setRecentTargets: (recentTargets) => set({ recentTargets }),
 
   setPreferences: (preferences) =>
-    set({
+    set((state) => ({
       preferences,
       rankingMetric: preferences.rankingMetric,
       displayMetric: preferences.rankingMetric,
       topN: preferences.topN,
       serviceAlbums: { ...preferences.serviceAlbums },
       preScanFilter: { ...preferences.preScanFilter },
-    }),
+      postScanFilter: {
+        ...state.postScanFilter,
+        minLikes: preferences.postScanFilter.minLikes,
+        minComments: preferences.postScanFilter.minComments,
+        minReposts: preferences.postScanFilter.minReposts,
+        minEngagement: preferences.postScanFilter.minEngagement,
+      },
+    })),
 
   setActiveTarget: (activeTarget) =>
     set((state) => {
@@ -300,7 +308,13 @@ export const useRatingStore = create<RatingWorkspaceState>((set, get) => ({
         resultSnapshot,
         displayMetric: resultSnapshot ? resultSnapshot.metric : state.displayMetric,
         reverseOrder: false,
-        postScanFilter: { ...DEFAULT_POST_SCAN_FILTER },
+        postScanFilter: {
+          ...DEFAULT_POST_SCAN_FILTER,
+          minLikes: state.preferences.postScanFilter.minLikes,
+          minComments: state.preferences.postScanFilter.minComments,
+          minReposts: state.preferences.postScanFilter.minReposts,
+          minEngagement: state.preferences.postScanFilter.minEngagement,
+        },
         selectedPhotoKeys: [],
         lastClickedIndex: null,
         currentPage: 1,
@@ -395,6 +409,17 @@ export const useRatingStore = create<RatingWorkspaceState>((set, get) => ({
 
       return {
         selectedPhotoKeys: Array.from(nextSet),
+        lastClickedIndex: null,
+      };
+    }),
+
+  toggleSelectAll: (allPhotos) =>
+    set((state) => {
+      const allKeys = allPhotos.map((p) => photoCanonicalKey(p));
+      const nextSet = new Set(state.selectedPhotoKeys);
+      const alreadyAll = allKeys.length > 0 && allKeys.every((k) => nextSet.has(k));
+      return {
+        selectedPhotoKeys: alreadyAll ? [] : allKeys,
         lastClickedIndex: null,
       };
     }),

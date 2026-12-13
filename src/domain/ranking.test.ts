@@ -107,12 +107,13 @@ describe('ranking, albums, and photo helpers', () => {
       minLikes: 1500,
       minComments: 10,
       minReposts: null,
+      minEngagement: 2500,
       dateFrom: '2025-01-01',
       dateTo: '2025-12-31',
       textQuery: 'MOUNTAIN',
       albumId: 101,
     };
-    expect(countActivePostScanFilters(filter)).toBe(6);
+    expect(countActivePostScanFilters(filter)).toBe(7);
     expect(applyPostScanFilters(photos, filter).map((p) => p.id)).toEqual([1]);
 
     const facets = getAvailableAlbumsFromPhotos(photos, { 101: 'Trips', [-7]: 'Wall' });

@@ -62,7 +62,7 @@ export function groupRecordToTarget(group: ValidatedVkGroup): RatingTarget {
     title: title || `club${group.id}`,
     avatarUrl: group.photo_100,
     isClosed: group.is_closed === 1 || group.is_closed === 2,
-    canAccessClosed: group.is_closed === 0,
+    canAccessClosed: group.is_closed === 0 || group.is_member === 1,
   };
 }
 

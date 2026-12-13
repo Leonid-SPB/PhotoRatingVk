@@ -151,6 +151,12 @@ export function applyPostScanFilters(photos: VkPhoto[], filter: PostScanFilter):
     if (filter.minLikes !== null && photo.likes.count < filter.minLikes) return false;
     if (filter.minComments !== null && photo.comments.count < filter.minComments) return false;
     if (filter.minReposts !== null && photo.reposts.count < filter.minReposts) return false;
+    if (
+      filter.minEngagement !== null &&
+      getPhotoScore(photo, 'engagement') < filter.minEngagement
+    ) {
+      return false;
+    }
     if (fromTs > 0 && photo.date < fromTs) return false;
     if (toTs > 0 && photo.date > toTs) return false;
     if (filter.albumId !== null && photo.album_id !== filter.albumId) return false;
@@ -164,6 +170,7 @@ export function countActivePostScanFilters(filter: PostScanFilter): number {
   if (filter.minLikes !== null && filter.minLikes > 0) count += 1;
   if (filter.minComments !== null && filter.minComments > 0) count += 1;
   if (filter.minReposts !== null && filter.minReposts > 0) count += 1;
+  if (filter.minEngagement !== null && filter.minEngagement > 0) count += 1;
   if (filter.dateFrom) count += 1;
   if (filter.dateTo) count += 1;
   if (filter.textQuery.trim().length > 0) count += 1;

@@ -74,6 +74,7 @@ export function ActionBottomBar({
             mode="primary"
             disabled={busy}
             before={<Icon20WriteOutline />}
+            title={t('tooltipPostToWall')}
             onClick={onPostToWall}
           >
             {t('postToWall')} ({wallAttachCount})
@@ -84,6 +85,7 @@ export function ActionBottomBar({
             mode="secondary"
             disabled={busy || storyGenerating}
             before={storyGenerating ? <Spinner size="s" /> : <Icon20StoryOutline />}
+            title={t('tooltipShareStory')}
             onClick={onShareStory}
           >
             {t('shareStory')}
@@ -94,6 +96,7 @@ export function ActionBottomBar({
             mode="secondary"
             disabled={busy}
             before={<Icon20DownloadOutline />}
+            title={t('tooltipExportPhotos')}
             onClick={onExport}
           >
             {t('exportPhotos')} ({exportCount})
@@ -105,7 +108,7 @@ export function ActionBottomBar({
             disabled={busy}
             before={<Icon20CopyOutline />}
             onClick={onCopyLink}
-            title={t('copyLink')}
+            title={t('tooltipCopyLink')}
           >
             {t('copyLinkShort')}
           </Button>
@@ -116,7 +119,7 @@ export function ActionBottomBar({
             disabled={busy}
             before={<Icon20ShareOutline />}
             onClick={onShareLink}
-            title={t('footerShare')}
+            title={t('tooltipShareLink')}
           >
             {t('footerShare')}
           </Button>

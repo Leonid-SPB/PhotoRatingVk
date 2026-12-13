@@ -42,6 +42,7 @@ export function AppFooter({
             mode="tertiary"
             disabled={favoriteAdded}
             before={<Icon20FavoriteOutline />}
+            title={t('tooltipFavorite')}
             onClick={onAddToFavorites}
           >
             {favoriteAdded ? t('footerFavoriteAdded') : t('footerFavorite')}
@@ -52,6 +53,7 @@ export function AppFooter({
             size="s"
             mode="tertiary"
             before={<Icon20LikeOutline />}
+            title={t('tooltipRecommend')}
             onClick={onRecommend}
           >
             {t('footerRecommend')}
@@ -62,6 +64,7 @@ export function AppFooter({
             size="s"
             mode="tertiary"
             before={<Icon20ShareOutline />}
+            title={t('tooltipShareApp')}
             onClick={onShareApp}
           >
             {t('footerShare')}
@@ -71,6 +74,7 @@ export function AppFooter({
           size="s"
           mode="tertiary"
           before={<Icon20HelpOutline />}
+          title={t('tooltipHelp')}
           onClick={onOpenHelp}
         >
           {t('helpButton')}

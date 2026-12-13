@@ -36,6 +36,7 @@ export const VkGroupSchema = z.object({
     }),
   photo_100: z.string().optional(),
   is_closed: z.number().int().optional(),
+  is_member: z.number().int().optional(),
   deactivated: z.string().optional(),
 });
 
@@ -139,6 +140,10 @@ const ExecuteScanBatchRawSchema = z.object({
     .union([z.boolean(), z.number()])
     .optional()
     .transform((v) => v === true || v === 1),
+  partial_error: z
+    .union([z.boolean(), z.number()])
+    .optional()
+    .transform((v) => v === true || v === 1),
 });
 
 export interface ExecuteScanBatchResult {
@@ -148,6 +153,7 @@ export interface ExecuteScanBatchResult {
   nextOffset: number;
   done: boolean;
   accessDenied: boolean;
+  partialError?: boolean;
 }
 
 export interface ValidationFailure {
@@ -195,6 +201,7 @@ export function validateExecuteScanBatchResponse(
       nextOffset: parsed.data.nextOffset,
       done: parsed.data.done,
       accessDenied: parsed.data.access_denied,
+      partialError: parsed.data.partial_error,
     },
   };
 }

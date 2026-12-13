@@ -54,6 +54,7 @@ export function TargetBar({ target, disabled, onOpenPicker }: TargetBarProps) {
             size="s"
             mode="secondary"
             disabled={disabled}
+            title={t('tooltipSelectTarget')}
             onClick={(e) => {
               e.stopPropagation();
               onOpenPicker();

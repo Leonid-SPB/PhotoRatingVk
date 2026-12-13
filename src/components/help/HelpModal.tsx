@@ -7,10 +7,11 @@ import {
   Header,
   ModalPage,
   ModalPageHeader,
-  PanelHeaderClose,
+  PanelHeaderButton,
   Separator,
   Text,
 } from '@vkontakte/vkui';
+import { Icon24Cancel } from '@vkontakte/icons';
 import { APP_CONFIG } from '../../config/constants';
 import { useI18n } from '../../i18n';
 import { HELP_CONTENT, OPEN_SOURCE_CREDITS } from '../../i18n/helpContent';
@@ -28,11 +29,19 @@ export function HelpModal({ id, onClose, onOpenLink }: HelpModalProps) {
   return (
     <ModalPage
       id={id}
+      className="pr-help-modal"
+      dynamicContentHeight
+      hideCloseButton
       onClose={onClose}
-      settlingHeight={100}
       header={
-        <ModalPageHeader before={<PanelHeaderClose onClick={onClose} />}>
-          {t('helpButton')}
+        <ModalPageHeader
+          after={
+            <PanelHeaderButton aria-label={t('close')} title={t('close')} onClick={onClose}>
+              <Icon24Cancel />
+            </PanelHeaderButton>
+          }
+        >
+          <span className="pr-modal-title">{t('helpButton')}</span>
         </ModalPageHeader>
       }
     >

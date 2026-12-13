@@ -22,7 +22,7 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
 - Migrate off legacy ES5, jQuery 2.2.4, jQuery UI 1.11.4, Google CDNs, `xd_connection.js?2` (`VK.init` / `VK.api` v5.131), `VK.Widgets.Like`, Highslide JS, `spin.js`, and `HackTimer` to **React 19 + TypeScript + VKUI + `@vkontakte/vk-bridge` (API v5.199)**.
 - Deliver a genuinely **adaptive UI** across Desktop Web, Mobile Web, and native VK iOS/Android/iPad WebViews with dynamic light/dark appearance and safe-area support.
 - Replace the 3 legacy dropdowns with a **unified searchable Target Picker** (Friends incl. Me, Communities, By Link/ID, Recent targets) supporting full VK URLs, screen names, `id`/`club`/`public`/`event`, and numeric IDs.
-- Upgrade the **Rating Engine** with multi-metric ranking (**Likes**, **Comments**, **Reposts**, **Combined Engagement**, **Date**), configurable **Top-N cap** (`100` / `500` / `1,000` / `All`), **Service Album toggles** (Wall / Profile / Saved), **pre-scan Date Range** (e.g., *"Best photos of 2026"*), **instant post-scan filters**, **photo deduplication**, and **multi-chunk VKScript `execute` batching** (~5× faster large-profile scans).
+- Upgrade the **Rating Engine** with multi-metric ranking (**Combined Engagement** default, **Likes**, **Comments**, **Reposts**, **Date**), configurable **Top-N cap** (`50` / `100` / `200` / `300` / `500` / `1,000` / `5,000` / `10,000` / `All`), **Service Album toggles** (Wall / Profile / Saved), **pre-scan Date Range** (e.g., *"Best photos of 2026"*), **instant post-scan filters**, **photo deduplication**, and **lightweight `O(chunks)` VKScript `execute` batching** (`3×200` photos/call with dynamic step-down to direct API calls).
 - Provide a unified **Task Engine** with **Pause/Resume** (IndexedDB checkpoints surviving reloads/mobile suspension), **Stop & Show Partial Results**, and **Background Browser Tab execution** (Web Worker).
 - Resolve thumbnail click ambiguity (tap opens Lightbox, explicit corner checkbox + toolbar handles unlimited selection) and add **VK Wall Post (`VKWebAppShowWallPostBox`)**, **VK Story Rating Card sharing (`VKWebAppShowStoryBox`)**, **hash deep-linking (`#uidGid=...`)**, **client-side ZIP / HTML Gallery Export**, and **RU + EN localization (`i18n`)**.
 
@@ -77,20 +77,20 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
 
 ### FR-04: Multi-Metric Rating Engine & Multi-Chunk VKScript Optimization
 - **FR-04.1 (Ranking metrics):**
-  1. **Likes (`likes`)** — `photo.likes.count` *(default)*
-  2. **Comments (`comments`)** — `photo.comments.count`
-  3. **Reposts (`reposts`)** — `photo.reposts.count`
-  4. **Combined Engagement (`engagement`)** — `photo.likes.count + photo.comments.count * 2 + photo.reposts.count * 3`
+  1. **Combined Engagement (`engagement`)** — `photo.likes.count + photo.comments.count * 2 + photo.reposts.count * 3` *(default, first option)*
+  2. **Likes (`likes`)** — `photo.likes.count`
+  3. **Comments (`comments`)** — `photo.comments.count`
+  4. **Reposts (`reposts`)** — `photo.reposts.count`
   5. **Date (`date`)** — `photo.date` (newest first by default; reversible)
 - **FR-04.2 (Configurable Top-N limit):**
-  - User-selectable cap: **`100`**, **`500`** *(default)*, **`1,000`**, or **`All`** (no cap; results paginated in 500-photo pages when `> 500`).
-  - For engagement-based metrics (`likes`, `comments`, `reposts`, `engagement`), exclude 0-score photos by default (matching legacy `>= 1` rule; user can inspect total scanned vs. rated vs. displayed).
-- **FR-04.3 (Multi-chunk VKScript `execute` scanning):**
-  - **All Albums mode:** Queries totals (`count: 0`) across enabled sources (`photos.getAll(no_service_albums: 1)` + enabled service albums `wall`, `profile`, `saved`) to compute deterministic progress. Scans each enabled source via VKScript `execute` batching up to **5×200 = 1,000 photos per `execute` call** (auto-stepping down `5 → 3 → 2 → 1` on VK payload/timeout error).
+  - User-selectable cap: **`50`**, **`100`**, **`200`**, **`300`**, **`500`** *(default)*, **`1,000`**, **`5,000`**, **`10,000`**, or **`All`** (no cap; results paginated in 500-photo pages when `> 500`).
+  - For engagement-based metrics (`engagement`, `likes`, `comments`, `reposts`), exclude 0-score photos by default (matching legacy `>= 1` rule; user can inspect total scanned vs. rated vs. displayed).
+- **FR-04.3 (Multi-chunk `O(chunks)` VKScript `execute` scanning):**
+  - **All Albums mode:** Queries totals (`count: 0`) across enabled sources (`photos.getAll(no_service_albums: 1)` + enabled service albums `wall`, `profile`, `saved`) to compute deterministic progress. Scans each enabled source via lightweight `O(chunks)` VKScript `execute` batching up to **3×200 = 600 photos per `execute` call** (no per-photo loop inside VKScript to stay well under VK's ~1,000-op Error 13 cap; auto-stepping down `3 → 2 → 1 → direct 200 → direct 100` on VK payload/timeout error).
   - **Single Album mode:** Queries album total (`photos.get(count: 0)`) and scans via the same multi-chunk `scanAlbumPhotosBatch` `execute` builder.
-  - **Server-side pre-filtering & dynamic pruning inside VKScript:**
-    - Applies optional **pre-scan Date Range** (`dateFromTs <= photo.date <= dateToTs`) inside VKScript before scoring so period ratings (e.g., *"Best photos of 2026"*) accurately find the true Top-N for that date range across the entire archive.
-    - When Top-N is bounded (`100` / `500` / `1,000`), dynamically raises `minScore` to the Nth-best photo's score as batches arrive, keeping JSON payloads tiny even on 100,000-photo communities.
+  - **Client-side pre-scan date filtering & dynamic Top-N pruning:**
+    - Applies optional **pre-scan Date Range** (`dateFromTs <= photo.date <= dateToTs`) before scoring so period ratings (e.g., *"Best photos of 2026"*) accurately find the true Top-N for that date range across the entire archive.
+    - When Top-N is bounded, dynamically raises `currentMinScore` to the Nth-best photo's score as batches arrive, keeping memory usage bounded even on 100,000-photo communities.
   - **Photo deduplication:** Deduplicate photos across `photos.getAll` and service albums by canonical key `${owner_id}_${id}` (fixing legacy bug #4).
   - **Resilient album title enrichment:** Populate `album_id -> title` map from cached `photos.getAlbums` first, querying missing album IDs via `photos.getAlbums(album_ids: ..., need_system: 1)` in chunks of 100 only as needed; if enrichment partially fails, degrade gracefully to fallback labels (`"Album #ID"` / localized service album name) without aborting rating display (fixing legacy bug #15).
 - **FR-04.4 (Post-scan metric switching):**
@@ -190,7 +190,7 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
 
 | ID | Requirement | Target / Enforcement |
 |---|---|---|
-| **NFR-01** | **VK API Rate Limiting & Throughput** | Strict **≤ 3 requests/second** per user token via token-bucket scheduler; multi-chunk VKScript `execute` (up to `5×200 = 1,000` photos/call, dynamic step-down `5 → 3 → 2 → 1`); automatic exponential backoff + jitter on VK error `6` and `29`. |
+| **NFR-01** | **VK API Rate Limiting & Throughput** | Strict **≤ 3 requests/second** per user token via token-bucket scheduler; lightweight `O(chunks)` VKScript `execute` (up to `3×200 = 600` photos/call, dynamic step-down `3 → 2 → 1 → direct 200 → direct 100`); automatic exponential backoff + jitter on VK error `6` and `29`. |
 | **NFR-02** | **Network Reliability & Deduplication** | Per-request timeout (initial 4s, multiplier 2×, max 30s, up to 4 retries); monotonic `attemptId` + `AbortController` discards stale/duplicate responses; `online`/`offline` listeners auto-pause and allow resume; photo deduplication by `${owner_id}_${id}`. |
 | **NFR-03** | **Strict Response Validation** | 100% of VK API responses validated at runtime with **Zod** schemas (including v5.199 `groups.getById` `{ groups }` shape, `utils.resolveScreenName` empty-array miss, optional `likes`/`comments`/`reposts`, and `execute_errors`). Malformed/truncated payloads trigger transient retry rather than crashing UI. |
 | **NFR-04** | **Resumable Scan Engine & Partial Results** | Unified task state machine supporting **Pause/Resume** (checkpoints persisted in IndexedDB after each batch and on `visibilitychange`/`pagehide`), **Stop & Show Partial Results**, and short-lived in-session LRU cache (last 5 completed ratings). |
@@ -512,17 +512,15 @@ sequenceDiagram
     end
 ```
 
-### 6.2 Multi-Chunk VKScript `execute` Builders (`src/api/vkScripts.ts`)
+### 6.2 Multi-Chunk `O(chunks)` VKScript `execute` Builders (`src/api/vkScripts.ts`)
 
-Legacy PhotoRatingVk issued only **1× `photos.getAll(200)` per `execute` call** (~600 photos/sec). PhotoRatingVk 3.0 upgrades this to **multi-chunk batching**:
-- **`buildScanAllPhotosScript({ ownerId, startOffset, chunks, chunkSize, metric, minScore, dateFromTs, dateToTs })`:**
-  - Loops `c = 0..chunks-1` (default `chunks = 5`, `chunkSize = 200` → up to **1,000 photos per API call**, ~3,000 photos/sec at 3 req/sec).
-  - For each chunk calls `API.photos.getAll({ owner_id, offset, count: 200, extended: 1, photo_sizes: 1, no_service_albums: 1 })`.
-  - Stops early if `offset >= count` or `items.length == 0`.
-  - Inside VKScript, filters by optional `dateFromTs` / `dateToTs`, computes the active metric expression (`likes.count`, `comments.count`, `reposts.count`, `likes.count + comments.count * 2 + reposts.count * 3`, or `date`), increments `rated` whenever score `> 0` (or matches period for `date`), and pushes items with `score >= minScore` into `rsp`.
-  - Strips unnecessary bloat or returns standard photo objects cleanly; returns `{ total, scanned, rated, items, nextOffset, done }`.
-- **`buildScanAlbumPhotosScript(...)`:** Identical multi-chunk loop using `API.photos.get({ owner_id, album_id, offset, count: 200, extended: 1, photo_sizes: 1 })` for single regular albums and service albums (`wall`, `profile`, `saved`).
-- **Dynamic step-down resilience:** If a 5-chunk `execute` call hits VK's response-size cap or script timeout (e.g., photos with very long descriptions or unbounded `TopN = 'all'`), `RatingScanRunner` automatically halves the batch factor (`5 → 3 → 2 → 1`) and retries from `startOffset` with zero data loss!
+Legacy PhotoRatingVk issued only **1× `photos.getAll(200)` per `execute` call** (~600 photos/sec) and iterated over every photo in VKScript, which risks hitting VK's ~1,000-operation `execute` limit (Error 13 *Too many operations*) when batching multiple chunks. PhotoRatingVk 3.0 uses an **`O(chunks)` VKScript core (~10 ops/chunk)**:
+- **`buildScanAllPhotosScript({ ownerId, startOffset, chunks, chunkSize })`:**
+  - Loops `c = 0..chunks-1` (default `chunks = 3`, `chunkSize = 200` → up to **600 photos per API call**, ~1,800 photos/sec at 3 req/sec).
+  - For each chunk calls `API.photos.getAll({ owner_id, offset, count: 200, extended: 1, photo_sizes: 1, no_service_albums: 1 })` and appends the page array without any inner per-photo loop.
+  - Stops early if `offset >= count` or `items.length == 0`. Returns `{ total, scanned, pages, nextOffset, done, access_denied, partial_error }`.
+- **`buildScanAlbumPhotosScript(...)`:** Identical `O(chunks)` loop using `API.photos.get({ owner_id, album_id, offset, count: 200, extended: 1, photo_sizes: 1 })` for single regular albums and service albums (`wall`, `profile`, `saved`).
+- **Client-side filtering/pruning & dynamic step-down resilience:** Date range filtering, metric scoring, deduplication, and bounded Top-N pruning run fast in JS client-side. If a 3-chunk `execute` call hits VK's response-size cap, Error 13, or timeout, `RatingScanRunner` automatically steps down (`3 → 2 → 1 → direct 200 → direct 100`) and continues with zero data loss.
 
 ### 6.3 Error Classification Matrix
 

@@ -36,6 +36,38 @@ export function getPhotoThumbUrl(photo: VkPhoto, preferHiDpi = false): string {
   return pickSizeUrl(photo, preferHiDpi ? THUMB_PREFS_HIDPI : THUMB_PREFS_STANDARD);
 }
 
+/**
+ * Returns an ordered, deduplicated list of candidate thumbnail URLs from preferred
+ * sizes down to fallbacks so `PhotoCard` can cleanly retry/fall back on image error.
+ */
+export function getThumbnailCandidateUrls(photo: VkPhoto, preferHiDpi = false): string[] {
+  if (!photo.sizes || photo.sizes.length === 0) {
+    return [];
+  }
+  const prefs: readonly string[] = preferHiDpi ? THUMB_PREFS_HIDPI : THUMB_PREFS_STANDARD;
+  const seen = new Set<string>();
+  const urls: string[] = [];
+
+  for (const pref of prefs) {
+    const match = photo.sizes.find((s) => s.type === pref && s.url);
+    if (match && !seen.has(match.url)) {
+      seen.add(match.url);
+      urls.push(match.url);
+    }
+  }
+
+  // Append remaining sizes ordered by area descending as secondary fallbacks
+  const remaining = [...photo.sizes]
+    .filter((s) => Boolean(s.url) && !seen.has(s.url))
+    .sort((a, b) => b.width * b.height - a.width * a.height);
+  for (const s of remaining) {
+    seen.add(s.url);
+    urls.push(s.url);
+  }
+
+  return urls;
+}
+
 export function getPhotoFullUrl(photo: VkPhoto): string {
   return pickSizeUrl(photo, FULL_PREFS);
 }

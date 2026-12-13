@@ -26,6 +26,44 @@ interface PhotoLightboxProps {
   onOpenOriginalLink: (url: string) => void;
 }
 
+interface LightboxUnavailableCardProps {
+  photo: VkPhoto | null;
+  title: string;
+  description: string;
+  openOriginalLabel: string;
+  onOpenOriginalLink: (url: string) => void;
+}
+
+function LightboxUnavailableCard({
+  photo,
+  title,
+  description,
+  openOriginalLabel,
+  onOpenOriginalLink,
+}: LightboxUnavailableCardProps) {
+  const originalUrl = photo ? getOriginalPhotoUrl(photo) : null;
+
+  return (
+    <div className="pr-lightbox-unavailable" role="img" aria-label={title}>
+      <div className="pr-lightbox-unavailable-title">{title}</div>
+      <div className="pr-lightbox-unavailable-desc">{description}</div>
+      {photo && <div className="pr-lightbox-unavailable-id">#{photo.id}</div>}
+      {originalUrl && (
+        <button
+          type="button"
+          className="pr-lightbox-unavailable-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenOriginalLink(originalUrl);
+          }}
+        >
+          {openOriginalLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function PhotoLightbox({
   open,
   index,
@@ -141,6 +179,15 @@ export function PhotoLightbox({
         ],
       }}
       render={{
+        iconError: () => (
+          <LightboxUnavailableCard
+            photo={activePhoto}
+            title={t('photoPreviewUnavailable')}
+            description={t('lightboxUnavailableDesc')}
+            openOriginalLabel={t('lightboxOpenOriginal')}
+            onOpenOriginalLink={onOpenOriginalLink}
+          />
+        ),
         slideFooter: ({ slide }) => {
           const typed = slide as (typeof slides)[number];
           const photo = typed.photo;

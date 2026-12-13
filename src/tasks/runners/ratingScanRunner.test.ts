@@ -185,4 +185,54 @@ describe('RatingScanRunner', () => {
     expect(resumed.result?.scannedPhotosCount).toBe(50);
     expect(resumed.result?.photos.length).toBeGreaterThan(0);
   });
+
+  it('pauses on VK captcha (error 14) and resumes cleanly without failing the task', async () => {
+    const baseBridge = createMockVkBridge(100001);
+    let captchaThrown = false;
+
+    const bridge = {
+      ...baseBridge,
+      callApiMethod: vi.fn(async (method, params) => {
+        if (method === 'execute' && !captchaThrown) {
+          captchaThrown = true;
+          throw { error_data: { error_code: 14, error_msg: 'Captcha needed' } };
+        }
+        return baseBridge.callApiMethod(method, params);
+      }),
+    };
+
+    const client = new ReliableVkApiClient({
+      bridge,
+      accessToken: 'mock',
+      rateLimiter: new RateLimiter({ maxCallsPerWindow: 100, windowMs: 1000, minSpacingMs: 0 }),
+    });
+    const endpoints = new VkApiEndpoints(client);
+    const taskEngine = new TaskEngine({ taskDb: createMemoryTaskDb() });
+
+    let observedCaptchaPause = false;
+    const unsub = taskEngine.subscribe((snap) => {
+      if (snap.status === 'paused' && snap.pauseReason === 'captcha') {
+        observedCaptchaPause = true;
+        setTimeout(() => taskEngine.resume(), 5);
+      }
+    });
+
+    const run = await runRatingScan({
+      endpoints,
+      taskEngine,
+      target: SELF_TARGET,
+      albumId: 101,
+      albumTitle: 'Путешествия 2025',
+      knownAlbums: [{ id: 101, owner_id: 100001, title: 'Путешествия 2025', size: 22 }],
+      serviceAlbums: { wall: false, profile: false, saved: false },
+      metric: 'engagement',
+      topN: 500,
+      preScanFilter: { dateFrom: null, dateTo: null },
+    });
+    unsub();
+
+    expect(observedCaptchaPause).toBe(true);
+    expect(run.status).toBe('completed');
+    expect(run.result?.scannedPhotosCount).toBe(22);
+  });
 });

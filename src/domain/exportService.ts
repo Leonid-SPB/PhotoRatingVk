@@ -1,6 +1,7 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { formatPhotoDate, getOriginalPhotoUrl, getPhotoFullUrl, getPhotoMaxResolution } from './photos';
 import { getPhotoScore } from './ranking';
+import type { AppLanguage } from '../i18n/detect';
 import type { PreScanFilter, RankingMetric, RatingTarget, VkPhoto } from './types';
 
 export function escapeHtml(str: string): string {
@@ -27,6 +28,7 @@ export interface RatingExportContext {
   metric: RankingMetric;
   preScanFilter: PreScanFilter;
   albumTitleMap: Record<number, string>;
+  lang?: AppLanguage;
 }
 
 export function buildExportMetadataJson(
@@ -102,7 +104,7 @@ export function buildExportHtmlGallery(
     .join('\n');
 
   return `<!doctype html>
-<html lang="ru">
+<html lang="${ctx.lang === 'en' ? 'en' : 'ru'}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />

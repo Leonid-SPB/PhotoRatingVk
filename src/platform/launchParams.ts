@@ -135,7 +135,7 @@ export function buildDeepLinkHash(input: BuildDeepLinkInput): string {
   const params = new URLSearchParams();
   params.set('uidGid', input.uidGid);
   params.set('albumId', input.albumId === 'all' ? '0' : String(input.albumId));
-  if (input.sort && input.sort !== 'likes') {
+  if (input.sort && input.sort !== 'engagement') {
     params.set('sort', input.sort);
   }
   if (input.dateFrom && ISO_DATE_RE.test(input.dateFrom)) {

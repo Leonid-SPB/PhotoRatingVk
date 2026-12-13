@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMockVkBridge } from '../platform/mockBridge';
-import { VkApiEndpoints } from './endpoints';
+import { groupRecordToTarget, VkApiEndpoints } from './endpoints';
 import { RateLimiter } from './rateLimiter';
 import { ReliableVkApiClient } from './vkClient';
 
@@ -90,5 +90,29 @@ describe('VkApiEndpoints integration (MockVkBridge)', () => {
     });
     expect(wallBatch.total).toBe(24);
     expect(wallBatch.done).toBe(true);
+  });
+
+  it('marks closed communities accessible when user is a member (is_member: 1)', () => {
+    const memberClosed = groupRecordToTarget({
+      id: 555,
+      name: 'Private Club',
+      screen_name: 'private_club',
+      type: 'group',
+      is_closed: 1,
+      is_member: 1,
+    });
+    expect(memberClosed.isClosed).toBe(true);
+    expect(memberClosed.canAccessClosed).toBe(true);
+
+    const nonMemberClosed = groupRecordToTarget({
+      id: 556,
+      name: 'Locked Club',
+      screen_name: 'locked_club',
+      type: 'group',
+      is_closed: 1,
+      is_member: 0,
+    });
+    expect(nonMemberClosed.isClosed).toBe(true);
+    expect(nonMemberClosed.canAccessClosed).toBe(false);
   });
 });

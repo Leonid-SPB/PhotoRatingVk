@@ -78,12 +78,24 @@ export function TaskProgressCard({
 
           <div className="pr-inline-actions">
             {isRunning && (
-              <Button size="s" mode="secondary" before={<Icon20PauseCircle />} onClick={onPause}>
+              <Button
+                size="s"
+                mode="secondary"
+                before={<Icon20PauseCircle />}
+                title={t('tooltipPauseScan')}
+                onClick={onPause}
+              >
                 {t('taskPauseBtn')}
               </Button>
             )}
             {isPaused && (
-              <Button size="s" mode="primary" before={<Icon20PlayCircle />} onClick={onResume}>
+              <Button
+                size="s"
+                mode="primary"
+                before={<Icon20PlayCircle />}
+                title={t('tooltipResumeScan')}
+                onClick={onResume}
+              >
                 {t('taskResumeBtn')}
               </Button>
             )}
@@ -92,6 +104,7 @@ export function TaskProgressCard({
                 size="s"
                 mode="secondary"
                 before={<Icon20CheckCircleOutline />}
+                title={t('tooltipStopPartial')}
                 onClick={onStopWithPartial}
               >
                 {t('taskStopPartialBtn')}
@@ -103,6 +116,7 @@ export function TaskProgressCard({
                 appearance="negative"
                 mode="secondary"
                 before={<Icon20CancelCircleOutline />}
+                title={t('tooltipDiscardScan')}
                 onClick={onAbort}
               >
                 {t('taskDiscardBtn')}

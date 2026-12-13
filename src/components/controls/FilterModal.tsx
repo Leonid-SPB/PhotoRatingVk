@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Button,
   ButtonGroup,
@@ -6,9 +7,10 @@ import {
   Input,
   ModalPage,
   ModalPageHeader,
-  PanelHeaderClose,
+  PanelHeaderButton,
   Select,
 } from '@vkontakte/vkui';
+import { Icon24Cancel } from '@vkontakte/icons';
 import type { ResultAlbumFacet } from '../../domain/ranking';
 import type { PostScanFilter } from '../../domain/types';
 import { useI18n } from '../../i18n';
@@ -40,27 +42,59 @@ export function FilterModal({
   onResetFilters,
 }: FilterModalProps) {
   const { t } = useI18n();
+  const [textDraft, setTextDraft] = useState(filter.textQuery);
+
+  useEffect(() => {
+    setTextDraft(filter.textQuery);
+  }, [filter.textQuery]);
+
+  useEffect(() => {
+    if (textDraft === filter.textQuery) return;
+    const timer = setTimeout(() => {
+      onChangeFilter({ textQuery: textDraft });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [textDraft, filter.textQuery, onChangeFilter]);
 
   return (
     <ModalPage
       id={id}
+      className="pr-filter-modal"
+      dynamicContentHeight
+      hideCloseButton
       onClose={onClose}
-      settlingHeight={100}
       header={
-        <ModalPageHeader before={<PanelHeaderClose onClick={onClose} />}>
-          {t('filtersModalTitle')}
+        <ModalPageHeader
+          after={
+            <PanelHeaderButton aria-label={t('close')} title={t('close')} onClick={onClose}>
+              <Icon24Cancel />
+            </PanelHeaderButton>
+          }
+        >
+          <span className="pr-modal-title">{t('filtersModalTitle')}</span>
         </ModalPageHeader>
       }
     >
       <FormItem top={t('filterTextQuery')}>
         <Input
-          value={filter.textQuery}
+          value={textDraft}
           placeholder={t('filterTextPlaceholder')}
-          onChange={(e) => onChangeFilter({ textQuery: e.target.value })}
+          onChange={(e) => setTextDraft(e.target.value)}
         />
       </FormItem>
 
       <div className="pr-date-grid">
+        <FormItem top={t('filterMinEngagement')}>
+          <Input
+            type="number"
+            min={0}
+            value={filter.minEngagement === null ? '' : String(filter.minEngagement)}
+            onChange={(e) =>
+              onChangeFilter({ minEngagement: parseNonNegIntOrNull(e.target.value) })
+            }
+          />
+        </FormItem>
+
         <FormItem top={t('filterMinLikes')}>
           <Input
             type="number"

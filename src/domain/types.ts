@@ -1,5 +1,5 @@
 export type RankingMetric = 'likes' | 'comments' | 'reposts' | 'engagement' | 'date';
-export type TopNLimit = 100 | 500 | 1000 | 'all';
+export type TopNLimit = 50 | 100 | 200 | 300 | 500 | 1000 | 5000 | 10000 | 'all';
 export type TargetEntityType = 'user' | 'community';
 export type CommunitySubtype = 'group' | 'page' | 'event';
 
@@ -81,6 +81,7 @@ export interface PostScanFilter {
   minLikes: number | null;
   minComments: number | null;
   minReposts: number | null;
+  minEngagement: number | null;
   dateFrom: string | null;
   dateTo: string | null;
   textQuery: string;
@@ -94,7 +95,7 @@ export interface UserPreferencesV1 {
   topN: TopNLimit;
   serviceAlbums: ServiceAlbumToggles;
   preScanFilter: PreScanFilter;
-  postScanFilter: Pick<PostScanFilter, 'minLikes' | 'minComments' | 'minReposts'>;
+  postScanFilter: Pick<PostScanFilter, 'minLikes' | 'minComments' | 'minReposts' | 'minEngagement'>;
   welcomed: boolean;
   ratedPromptDismissed: boolean;
 }
