@@ -731,59 +731,53 @@ function PhotoRatingWorkspace({
     [paginated.items],
   );
 
-  const handleShareStory = useCallback(
-    async (singlePhoto?: { photo: VkPhoto; rank: number }) => {
-      if (!resultSnapshot || filteredAndSortedPhotos.length === 0) return;
-      setStoryGenerating(true);
-      try {
-        const useExplicitSelection = !singlePhoto && selectedEntriesInOrder.length > 0;
-        const storyPhotos = singlePhoto
-          ? [singlePhoto.photo]
-          : useExplicitSelection
-            ? selectedEntriesInOrder.map((e) => e.photo)
-            : filteredAndSortedPhotos;
-        const storyRanks = singlePhoto
-          ? [singlePhoto.rank]
-          : useExplicitSelection
-            ? selectedEntriesInOrder.map((e) => e.rank)
-            : undefined;
+  const handleShareStory = useCallback(async () => {
+    if (!resultSnapshot || filteredAndSortedPhotos.length === 0) return;
+    setStoryGenerating(true);
+    try {
+      const useExplicitSelection = selectedEntriesInOrder.length > 0;
+      const storyPhotos = useExplicitSelection
+        ? selectedEntriesInOrder.map((e) => e.photo)
+        : filteredAndSortedPhotos;
+      const storyRanks = useExplicitSelection
+        ? selectedEntriesInOrder.map((e) => e.rank)
+        : undefined;
 
-        const built = await buildStoryPayload({
-          target: resultSnapshot.target,
-          albumTitle: resultSnapshot.albumTitle,
-          metric: displayMetric,
-          preScanFilter: resultSnapshot.preScanFilter,
-          photos: storyPhotos,
-          deepLinkUrl: currentDeepLinkUrl,
-          lang: language,
-          appearance,
-          startRank: singlePhoto?.rank ?? 1,
-          photoRanks: storyRanks,
-          preserveSelectionCount: useExplicitSelection,
-        });
+      const built = await buildStoryPayload({
+        target: resultSnapshot.target,
+        albumId: resultSnapshot.albumId,
+        albumTitle: resultSnapshot.albumTitle,
+        metric: displayMetric,
+        preScanFilter: resultSnapshot.preScanFilter,
+        photos: storyPhotos,
+        deepLinkUrl: currentDeepLinkUrl,
+        lang: language,
+        appearance,
+        startRank: 1,
+        photoRanks: storyRanks,
+        preserveSelectionCount: useExplicitSelection,
+      });
 
-        await bridge.showStoryBox(built.params);
-        setSnackbarMessage(
-          built.mode === 'canvas_card' ? t('snackStoryOpened') : t('snackStoryFallback'),
-        );
-      } catch {
-        setSnackbarMessage(t('snackStoryError'));
-      } finally {
-        setStoryGenerating(false);
-      }
-    },
-    [
-      appearance,
-      bridge,
-      currentDeepLinkUrl,
-      displayMetric,
-      filteredAndSortedPhotos,
-      language,
-      resultSnapshot,
-      selectedEntriesInOrder,
-      t,
-    ],
-  );
+      await bridge.showStoryBox(built.params);
+      setSnackbarMessage(
+        built.mode === 'canvas_card' ? t('snackStoryOpened') : t('snackStoryFallback'),
+      );
+    } catch {
+      setSnackbarMessage(t('snackStoryError'));
+    } finally {
+      setStoryGenerating(false);
+    }
+  }, [
+    appearance,
+    bridge,
+    currentDeepLinkUrl,
+    displayMetric,
+    filteredAndSortedPhotos,
+    language,
+    resultSnapshot,
+    selectedEntriesInOrder,
+    t,
+  ]);
 
   const handleExport = useCallback(async () => {
     if (!runtime || !resultSnapshot || filteredAndSortedPhotos.length === 0) return;
@@ -1213,7 +1207,6 @@ function PhotoRatingWorkspace({
         isAndroid={isAndroid}
         onClose={() => setLightboxState((prev) => ({ ...prev, open: false }))}
         onToggleSelect={(photo, pageIdx) => handleTogglePhotoSelect(photo, pageIdx, false)}
-        onSharePhotoToStory={(photo, rank) => void handleShareStory({ photo, rank })}
         onOpenOriginalLink={(url) => bridge.openLink(url)}
       />
     </>

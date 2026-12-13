@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { VkPhoto } from './types';
-import { buildStoryPayload, pickStoryCollagePhotos } from './storyCardGenerator';
+import {
+  buildStoryCaption,
+  buildStoryPayload,
+  pickStoryCollagePhotos,
+} from './storyCardGenerator';
 
 function makePhoto(id: number): VkPhoto {
   return {
@@ -55,5 +59,53 @@ describe('storyCardGenerator', () => {
       type: 'url',
       url: deepLinkUrl,
     });
+  });
+
+  it('builds descriptive localized Story captions with conditional date range and album context', () => {
+    const fixedNow = new Date(Date.UTC(2026, 11, 12));
+
+    expect(
+      buildStoryCaption({
+        albumId: 'all',
+        albumTitle: 'All albums',
+        metric: 'engagement',
+        preScanFilter: { dateFrom: null, dateTo: null },
+        lang: 'en',
+        now: fixedNow,
+      }),
+    ).toBe('Best photos · by engagement');
+
+    expect(
+      buildStoryCaption({
+        albumId: 'all',
+        albumTitle: 'All albums',
+        metric: 'engagement',
+        preScanFilter: { dateFrom: '2025-01-01', dateTo: '2025-12-31' },
+        lang: 'en',
+        now: fixedNow,
+      }),
+    ).toBe('Best photos · by engagement · last year');
+
+    expect(
+      buildStoryCaption({
+        albumId: 101,
+        albumTitle: 'Путешествия',
+        metric: 'likes',
+        preScanFilter: { dateFrom: '2026-01-01', dateTo: '2026-12-31' },
+        lang: 'ru',
+        now: fixedNow,
+      }),
+    ).toBe('Лучшие фото · по лайкам · за этот год · Путешествия');
+
+    expect(
+      buildStoryCaption({
+        albumId: -7,
+        albumTitle: 'Wall Photos',
+        metric: 'comments',
+        preScanFilter: { dateFrom: '2024-03-01', dateTo: '2024-06-30' },
+        lang: 'en',
+        now: fixedNow,
+      }),
+    ).toBe('Best photos · by comments · 2024-03-01 — 2024-06-30 · Wall Photos');
   });
 });

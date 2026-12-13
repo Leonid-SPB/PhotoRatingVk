@@ -23,7 +23,6 @@ interface PhotoLightboxProps {
   isAndroid?: boolean;
   onClose: () => void;
   onToggleSelect: (photo: VkPhoto, pageIndex: number) => void;
-  onSharePhotoToStory: (photo: VkPhoto, rank: number) => void;
   onOpenOriginalLink: (url: string) => void;
 }
 
@@ -75,7 +74,6 @@ export function PhotoLightbox({
   isAndroid = false,
   onClose,
   onToggleSelect,
-  onSharePhotoToStory,
   onOpenOriginalLink,
 }: PhotoLightboxProps) {
   const { t } = useI18n();
@@ -163,16 +161,6 @@ export function PhotoLightbox({
               onClick={() => onToggleSelect(activePhoto, currentIdx)}
             >
               {isSelected ? `✓ ${t('lightboxSelected')}` : t('lightboxSelect')}
-            </button>
-          ) : null,
-          activePhoto ? (
-            <button
-              key="pr-story-btn"
-              type="button"
-              className="pr-lightbox-btn"
-              onClick={() => onSharePhotoToStory(activePhoto, startRank + currentIdx)}
-            >
-              {t('shareStory')}
             </button>
           ) : null,
           ...(!isAndroid ? (['zoom'] as const) : []),

@@ -24,12 +24,13 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
 - Replace the 3 legacy dropdowns with a **unified searchable Target Picker** (Friends incl. Me, Communities, By Link/ID, Recent targets) supporting full VK URLs, screen names, `id`/`club`/`public`/`event`, and numeric IDs.
 - Upgrade the **Rating Engine** with multi-metric ranking (**Combined Engagement** default, **Likes**, **Comments**, **Reposts**, **Date**), configurable **Top-N cap** (`50` / `100` / `200` / `300` / `500` / `1,000` / `5,000` / `10,000` / `All`), **Service Album toggles** (Wall / Profile / Saved), **pre-scan Date Range** (e.g., *"Best photos of 2026"*), **instant post-scan filters**, **photo deduplication**, and **lightweight `O(chunks)` VKScript `execute` batching** (`3×200` photos/call with dynamic step-down to direct API calls).
 - Provide a unified **Task Engine** with **Pause/Resume** (IndexedDB checkpoints surviving reloads/mobile suspension), **Stop & Show Partial Results**, and **Background Browser Tab execution** (Web Worker).
-- Resolve thumbnail click ambiguity (tap opens Lightbox, explicit corner checkbox + toolbar handles unlimited selection) and add **VK Wall Post (`VKWebAppShowWallPostBox`)**, **VK Story Rating Card sharing (`VKWebAppShowStoryBox`)**, **hash deep-linking (`#uidGid=...`)**, **client-side ZIP / HTML Gallery Export**, and **RU + EN localization (`i18n`)**.
+- Resolve thumbnail click ambiguity (tap opens Lightbox, explicit corner checkbox + toolbar handles unlimited selection) and add **VK Story Rating Card sharing (`VKWebAppShowStoryBox`)**, **hash deep-linking (`#uidGid=...`)**, **client-side ZIP / HTML Gallery Export**, and **RU + EN localization (`i18n`)**.
 
 ### 1.2 Explicit Non-Goals (Out of Scope)
 - **No backend server:** The application remains 100% client-side static assets hosted on VK Mini Apps hosting (`vk-miniapps-deploy`).
 - **No VK album mutations / Undo stack:** PhotoRatingVk is strictly read-only on VK photo albums (no `photos.move`, `photos.createAlbum`, `photos.reorderPhotos`, or `photos.delete`); unused MovePhotosVk utilities (`F-11`) are excluded.
 - **No cross-promotion or custom ads:** Footer contains no cross-promo banners to other apps and no ad/donate toggles.
+- **No Wall Post publishing (`VKWebAppShowWallPostBox`):** Removed after VK deprecated/ended support for `VKWebAppShowWallPostBox` in Mini Apps (Nov 2024); replaced by 9:16 Story Rating Cards (`VKWebAppShowStoryBox`), deep-link sharing (`VKWebAppShare`), and ZIP/HTML export.
 - **No legacy `xd_connection.js` / `document.referrer` / `sid` redirect logic:** Replaced cleanly by VK Mini Apps launch params and `#hash` deep-linking.
 
 ---
@@ -133,34 +134,23 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
 - **FR-07.2 (Image quality):** Highest available size preference `['w', 'z', 'y', 'x']`.
 - **FR-07.3 (Controls & gestures):** Touch horizontal swipe, pinch-zoom, double-tap zoom, swipe-to-close; Desktop `←`/`→`, `Esc`, `Space` (toggle selection), auto-slideshow Play/Pause (5s default interval).
 - **FR-07.4 (Metadata & actions bar):**
-  - Header: `#Rank (X / Y)`, `❤ likes`, `💬 comments`, `📢 reposts`, **Select** checkbox, **Share to Story** (single photo), and Close button.
-  - Footer: Album title, upload timestamp (`YYYY.MM.DD HH:MM:SS`), resolution (`WxH`), photo description, and **"Open original in VK"** link (`https://vk.ru/photo<owner_id>_<id>` via `VKWebAppOpenLink` / `target="_blank" rel="noopener noreferrer"`, fixing legacy `window.open` null-focus bug #14).
+  - Top toolbar: **Select** toggle (`Space` hotkey synced live with grid), Zoom buttons (omitted on Android where pinch-to-zoom / double-tap zoom is used so controls fit cleanly), Slideshow, and Close button.
+  - Bottom frosted overlay footer: `#Rank (X / Y)`, `❤ likes`, `💬 comments`, `📢 reposts`, album title, upload timestamp (`YYYY.MM.DD HH:MM:SS`), resolution (`WxH`), photo description, and **"Open original in VK"** link (`https://vk.ru/photo<owner_id>_<id>`).
 
-### FR-08: Wall Post Publishing (`VKWebAppShowWallPostBox`)
-- **FR-08.1 (Attachment selection rules):**
-  - If `1..10` photos are selected → attach those exact selected photos.
-  - If `0` photos are selected → automatically attach the **Top 10** currently filtered rated photos.
-  - If `> 10` photos are selected → display a clear `10/N` badge/notice and attach the **first 10** selected photos in current ranking order (respecting VK's 10-attachment wall post limit).
-- **FR-08.2 (Localized post text & deep-link):**
-  - Uses the **snapshot of the actually rated target** (fixing legacy stale `vkIdEdit` bug #16).
-  - Russian grammar-aware caption:
-    - Self: `'Оцени мои лучшие фотографии в приложении «Рейтинг фото»!'`
-    - User (genitive via `first_name_gen` / `last_name_gen`): `'Оцени лучшие фотографии <Имени Фамилии> в приложении «Рейтинг фото»!'`
-    - Community (`group` → `группы`, `page` → `паблика`, `event` → `с мероприятия`): `'Оцени лучшие фотографии <типа> «<Название>» в приложении «Рейтинг фото»!'`
-  - English caption equivalent when UI language is `en`.
-  - Appends the hash deep-link (`https://vk.ru/app54931713#uidGid=...&albumId=...&sort=...`) and attaches `photo<owner_id>_<id>,...`.
-- **FR-08.3 (Native bridge execution & feedback):** Calls `VKWebAppShowWallPostBox({ message, attachments })`, displaying a VKUI `<Snackbar>` confirming post creation or cleanly reporting cancellation/error (fixing legacy silent failure bug #16).
+### FR-08: Wall Post Publishing *(Removed — Deprecated by VK Platform)*
+- `VKWebAppShowWallPostBox` was deprecated by VK Mini Apps (Nov 2024) and removed from PhotoRatingVk 3.0. Users share selected or top-rated photos via **VK Story Rating Cards (`FR-09`)**, **Deep-Link Share/Copy (`FR-09.4`)**, and **ZIP/HTML Export (`FR-10`)**.
 
 ### FR-09: VK Story Sharing (`VKWebAppShowStoryBox`) & Hash Deep-Linking
 - **FR-09.1 (Canvas 9:16 Story Rating Card):**
-  - Generates a crisp `1080×1920` vertical Rating Card on `<canvas>` (`OffscreenCanvas` / `HTMLCanvasElement`):
+  - Generates a crisp `1080×1920` vertical Rating Card on `<canvas>`:
     - Adaptive gradient card backdrop matching current VK theme (`light`/`dark`).
-    - Header with target avatar (if CORS permits), target name, album / date-range subtitle, and active ranking metric summary.
-    - Photo collage layout adapting cleanly to available photos: uses selected photos (up to 9) if any are selected, otherwise Top 4 / 6 / 9 rated photos with rounded corners, center-cover crop, and per-tile `#rank` + metric badge (`❤ N`).
+    - Header line 1: target circular avatar (if CORS permits) and rated user/community display name (`target.title`).
+    - Header line 2: localized descriptive caption always including **"Best photos"** / **"Лучшие фото"** and active ranking metric, plus optional **date range** (readable preset like `last year` / `this year` / `last 30 days` or custom dates; omitted if not set) and optional **album name** (only when a specific album is selected; omitted for `All albums`), e.g. `Best photos · by engagement · last year`.
+    - Photo collage layout adapting cleanly to available photos: uses exact selected photos (`1` hero card or `2–9` collage with true `#rank` badges) if any are selected, otherwise balanced Top `1 / 4 / 6 / 9` rated photos with rounded corners, center-cover crop, and per-tile `#rank` + metric badge.
     - Subtle `"Рейтинг фото 3.0"` / `"Photo Rating 3.0"` footer watermark.
   - Exports canvas as JPEG data URL (`blob`) and opens `VKWebAppShowStoryBox` with `background_type: 'image'` and clickable deep-link attachment `{ text: 'open', type: 'url', url: deepLinkUrl }`.
 - **FR-09.2 (Automatic CORS fallback):** If canvas image fetching fails due to CORS restrictions on a given host/WebView, automatically falls back to `VKWebAppShowStoryBox` using the direct HTTPS `url` of the `#1` (or first selected) photo plus the clickable deep-link attachment.
-- **FR-09.3 (Single-photo Story share):** Lightbox includes a **"Share to Story"** button sharing the currently viewed photo with a deep-link attachment back to the rating.
+- **FR-09.3 (Single-photo or multi-photo Story selection):** Selecting 1 photo in the grid or Lightbox and tapping **Story** in the bottom action bar renders a single-photo hero Story card; selecting 2–9 photos renders a collage of those exact selections.
 - **FR-09.4 (Deep-linking & sharing bar):**
   - Canonical hash URL: `https://vk.ru/app54931713#uidGid=<screen_name>&albumId=<albumId>&sort=<metric>` (plus optional `&from=YYYY-MM-DD&to=YYYY-MM-DD`).
   - Syncs current VK Mini App location hash via `VKWebAppSetLocation`.
@@ -272,7 +262,7 @@ PhotoRatingVk/
     │   ├── en.ts
     │   └── helpContent.ts                 # Structured RU/EN in-app Help sections
     ├── platform/
-    │   ├── vkBridge.ts                    # Typed VK Bridge adapter (Auth, API, WallPost, Story, Share, Storage, Hash)
+    │   ├── vkBridge.ts                    # Typed VK Bridge adapter (Auth, API, Story, Share, Storage, Hash)
     │   ├── mockBridge.ts                  # Rich Mock VK Bridge for local dev & integration tests
     │   ├── launchParams.ts                # Safe parser for launch query params & #hash deep-links
     │   └── capabilities.ts                # Platform, Canvas/CORS, and Blob download detection
@@ -295,9 +285,8 @@ PhotoRatingVk/
     │   ├── targetParser.ts                # Parse VK URLs, id/club/public/event, numeric IDs, screen names
     │   ├── albums.ts                      # Service album rules, sorting, title enrichment
     │   ├── ranking.ts                     # Metric scoring, Top-N bounded heap/sort, deduplication, post-scan filters
-    │   ├── photos.ts                      # Size selection, date formatting, pagination helpers
-    │   ├── wallPostBuilder.ts             # Grammar-aware RU/EN wall post message & attachments builder
-    │   ├── storyCardGenerator.ts          # 1080×1920 Canvas Story Rating Card renderer + URL fallback
+    │   ├── photos.ts                      # Size selection, candidate URLs, date formatting, pagination helpers
+    │   ├── storyCardGenerator.ts          # 1080×1920 Canvas Story Rating Card renderer + descriptive captions + URL fallback
     │   ├── exportService.ts               # fflate ZIP generator + standalone HTML gallery fallback
     │   └── text.ts                        # XSS-safe HTML entity decoder & formatting utilities
     ├── tasks/
@@ -314,7 +303,7 @@ PhotoRatingVk/
         ├── controls/                      # AlbumAndScopeBar, RankingControls, FilterModal, ServiceAlbumToggles
         ├── photos/                        # StatsSummaryBar, SelectionToolbar, PhotoGrid, PhotoCard, PaginationBar
         ├── lightbox/                      # PhotoLightbox (metadata, original link, Story share, Space selection)
-        ├── sharing/                       # ActionBottomBar (Wall Post, Story, Export, Share/Copy Link), StoryPreviewModal
+        ├── sharing/                       # ActionBottomBar (Story, Export, Copy Link, Share)
         ├── tasks/                         # TaskProgressCard (Pause/Resume/Stop-Partial), ResumeCheckpointBanner
         └── help/                          # WelcomeModal, HelpModal, SettingsModal, AppFooter
 ```
@@ -567,7 +556,7 @@ stateDiagram-v2
 ### 8.1 Story Rating Card (`src/domain/storyCardGenerator.ts`)
 - **Canvas resolution:** `1080 × 1920` (standard 9:16 VK Story ratio).
 - **Layout selection:**
-  - If user selected 1 photo (or clicked Share to Story inside Lightbox): Hero single-photo Story card with subtle dark/light frame, rank `#N`, metric pill (`❤ 412`), target title, and deep-link sticker.
+  - If user selected 1 photo: Hero single-photo Story card with target avatar/name, descriptive `"Best photos · ..."` caption, rank `#N`, metric pill, and deep-link sticker.
   - Otherwise (0 selected → Top 4 or Top 9; 2–9 selected → exact selected photos):
     - `2–4` photos → `2×2` grid
     - `5–6` photos → `2×3` grid
@@ -583,21 +572,21 @@ stateDiagram-v2
 
 ## 9. Adaptive UI Design (VKUI)
 
-- **Root Providers:** `<ConfigProvider>` (synced to `VKWebAppUpdateConfig`) → `<AdaptivityProvider>` → `<AppRoot>` → `<SplitLayout>`.
+- **Root Providers:** `<ConfigProvider>` (synced to `VKWebAppUpdateConfig` with explicit `vkcom` / `ios` / `android` platform and `isWebView`) → `<AdaptivityProvider>` → `<AppRoot>` → `<SplitLayout>` → full-width `<SplitCol className="pr-split-col" autoSpaced>`.
 - **Header & Target Controls:**
-  - Clean `<PanelHeader>` with App Title (`Рейтинг фото 3.0` / `Photo Rating 3.0`), Settings, and Help icons.
-  - **Target Card:** Compact avatar + target name + handle + **"Change"** button opening `TargetPickerModal` (`Friends` / `Communities` / `By Link or ID` / `Recent`).
-  - **Scan Scope Row:** Album selector (`(All Albums)` or specific album), Ranking Metric selector (`Likes` / `Comments` / `Reposts` / `Engagement` / `Date`), Top-N selector (`100` / `500` / `1,000` / `All`), collapsible **Pre-Scan Options** (Service Album toggles `Wall`/`Profile`/`Saved` + Date Range presets), and primary **"Build Rating!"** CTA button.
+  - Full-width `<PanelHeader fixed={false}>` matching panel width with centered App Title (`Рейтинг фото 3.0` / `Photo Rating 3.0`), and right actions ordered `[Globe + Language toggle, Help]`.
+  - **Target Card:** Compact avatar + target name + handle + **"Select User / Community"** button (shortened to **"Select"** on mobile platforms so avatar/title are never covered) opening wide non-shifting `TargetPickerModal` (`Friends` / `Communities` / `By Link or ID` / `Recent`) with a single right-aligned header close button (`hideCloseButton`).
+  - **Scan Scope Row:** Album selector (`(All Albums)` or specific album, with inline spinner + indeterminate bar while loading), Ranking Metric selector (**Engagement** default first, then Likes / Comments / Reposts / Date), Top-N selector (`50` / `100` / `200` / `300` / `500` / `1,000` / `5,000` / `10,000` / `All`), collapsible **Additional parameters** (Service Album toggles `Wall`/`Profile`/`Saved` + Date Range presets — rendered in a 2×2 grid on Android), and primary **"Build Rating!"** CTA button.
 - **Active Scan Progress:**
-  - `<TaskProgressCard>` showing percentage, `scanned / total`, current phase label, rated count, ETA, **Pause/Resume**, and **Stop & Show** buttons.
+  - `<TaskProgressCard>` with non-jumping fixed button slots (**Pause/Resume** fixed min-width, always-mounted **Stop & Show** / **Stop** on Android, **Cancel**), uniform single-line phase labels (`Counting photos`, `Regular albums`, `Wall photos`, `Profile photos`, `Saved photos`, `Album titles`), indeterminate bar during counting, live spinner, percentage, rated count, and ETA.
 - **Results Workspace:**
-  - **Stats & Filter Bar:** `Scanned / Rated / Shown` badges, inline uncapped **Min Threshold** input, **Filters** button with active-filter count badge (opening `FilterModal`: Date Range, Min Likes/Comments/Reposts, Description search, Album filter), and **Selection Toolbar** (`Top 10`, `Page`, `Clear`).
-  - **Responsive Photo Grid:** 2–3 columns on mobile, 4–6+ on desktop; each card displays rank + metric badge (top-left) and selection checkbox (top-right); tapping card opens Lightbox.
-  - **Pagination Bar:** Shown automatically when filtered results exceed 500 photos (`Top 1,000` or `All`).
+  - **Stats & Filter Bar:** `Scanned / Rated / Shown` badges, inline uncapped **Min Threshold** input (for engagement/likes/comments/reposts), **Filters** button with active-filter count badge & removable filter chips, **Reverse order**, and **Selection Toolbar** (`Top 10`, `Page`, `All` when `> 500`, `Clear`).
+  - **Responsive Photo Grid:** 2–3 columns on mobile, 4–6 on desktop; each card displays rank + metric badge (top-left) and selection checkbox (top-right); tapping card opens Lightbox (MovePhotosVk frosted radial backdrop; Zoom toolbar buttons omitted on Android in favor of pinch-to-zoom).
+  - **Pagination Bar:** Shown automatically when filtered results exceed 500 photos.
 - **Persistent Bottom Action Bar (`<FixedLayout vertical="bottom">`):**
-  - Displays selection summary (e.g., `Selected: 6` or `Top 10 ready`), **Post to Wall** (`10` cap badge), **Story**, **Export**, and **Share / Copy Link** buttons.
+  - Displays selection / filtered summary, primary **Story** button, **Export**, **Copy Link**, and **Share** buttons.
 - **Clean Footer (No Cross-Promo):**
-  - `© Leonid Azarenkov` (`https://vk.ru/id105876`) · `v3.0.1` · Help · Support (`https://vk.ru/club45558877`) · native VK Favorite / Recommend actions.
+  - `© Leonid Azarenkov` (`https://vk.ru/id105876`) · `v3.0.x` · Help · Support (`https://vk.ru/club45558877`) · native VK Favorite / Recommend / Share actions.
 
 ---
 
@@ -607,7 +596,7 @@ stateDiagram-v2
 |---|---|---|
 | `react` (`^19.0.0`), `react-dom`, `typescript` (`^5.8`) | Core SPA framework & strict type safety | Vanilla ES5 + jQuery 2.2.4 |
 | `@vkontakte/vkui` (`^8.5`), `@vkontakte/icons` (`^3.82`) | Native adaptive VK UI components, themes, modals, spinners | jQuery UI 1.11.4 + `spin.js` + custom CSS |
-| `@vkontakte/vk-bridge` (`^3.0`) | Bundled VK Mini Apps bridge (Auth, API, WallPost, Story, Share, Storage, Hash) | `xd_connection.js?2` + `VK.Widgets.Like` |
+| `@vkontakte/vk-bridge` (`^3.0`) | Bundled VK Mini Apps bridge (Auth, API, Story, Share, Storage, Hash) | `xd_connection.js?2` + `VK.Widgets.Like` |
 | `@vkontakte/vk-miniapps-deploy` (`^1.0.4`) | Static hosting deploy to `app_id: 54931713` (`dev` default) | `scripts/genprod.sh` (`awk` + `uglifyjs`) |
 | `zustand` (`^5.0`) | Modular state management + session rating LRU | Global `RPApi` singleton |
 | `zod` (`^3.24`) | Runtime VK API v5.199 response & `execute` validation | Unchecked property access |
@@ -651,8 +640,8 @@ stateDiagram-v2
 | `F-04` Rating Engine | `FR-04` | Multi-metric (`Likes`/`Comments`/`Reposts`/`Engagement`/`Date`) + Top-N (`100`/`500`/`1,000`/`All`) + multi-chunk `execute` + deduplication |
 | `F-05` Threshold & Counters | `FR-05` | Uncapped thresholds + keyboard input + pre-scan Date Range + post-scan text/date/album filters |
 | `F-06` Thumbnail Grid | `FR-06` | Adaptive CSS grid + unambiguous UX (tap = Lightbox, corner checkbox = select, unlimited selection) + 500-photo pagination |
-| `F-07` Lightbox / Slideshow | `FR-07` | Full Highslide parity in `yet-another-react-lightbox` + single-photo Story share + `Space` selection |
-| `F-08` Wall Post Publishing | `FR-08` | Migrated to `VKWebAppShowWallPostBox` (10-photo cap badge, target snapshot, RU/EN captions, feedback) |
+| `F-07` Lightbox / Slideshow | `FR-07` | Full Highslide parity in `yet-another-react-lightbox` + `Space` selection (Android pinch-zoom without toolbar zoom buttons) |
+| `F-08` Wall Post Publishing | `FR-08` | Removed (deprecated by VK Mini Apps Nov 2024); replaced by Story Cards, Share & Export |
 | `F-09` Shareable Link | `FR-09` | `#hash` deep-link + Copy Link + `VKWebAppShare` + **9:16 Story Rating Card (`VKWebAppShowStoryBox`)** |
 | *(New)* Adaptive Export | `FR-10` | Client-side `fflate` ZIP + mobile WebView HTML gallery fallback |
 | `F-10` Onboarding & Footer | `FR-11` | Built-in RU/EN Help & Welcome + VK Bridge native actions + **clean footer (no cross-promo)** |
@@ -667,11 +656,11 @@ stateDiagram-v2
 ### 12.1 Automated Verification Commands
 - `npm run typecheck` — `tsc -b --noEmit` across app and Web Worker code.
 - `npm run lint` — ESLint strict React/TypeScript checks.
-- `npm test` — `vitest run` covering `targetParser`, `rateLimiter`, `vkClient` retry/dedup/error classification, Zod v5.199 `validators`, multi-chunk `vkScripts`, `ranking` scoring/dedup/filtering, `taskEngine` + IndexedDB checkpoints + Stop-Partial, `wallPostBuilder`, `storyCardGenerator` fallback, `exportService`, and key React component flows.
+- `npm test` — `vitest run` covering `targetParser`, `rateLimiter`, `vkClient` retry/dedup/error classification, Zod v5.199 `validators`, multi-chunk `vkScripts`, `ranking` scoring/dedup/filtering, `taskEngine` + IndexedDB checkpoints + Stop-Partial, `storyCardGenerator` captions & fallback, `exportService`, and key React component flows.
 - `npm run build` — production Vite build to `build/` verified against `vk-hosting-config.json`.
 
 ### 12.2 Manual QA Matrix (Target: `https://vk.ru/app54931713`)
 1. **Environments:** VK Desktop Web, Mobile Web (`m.vk.ru`), VK Android WebView, VK iOS WebView (light & dark themes, RU & EN locales).
 2. **Permissions & privacy:** Granting all scopes vs. denying `friends`/`groups` (verifying graceful fallback), rating a private/closed profile, rating a public community with 10,000+ photos, rating a VK event (`event*`).
 3. **Scan resilience:** Pause → reload/background tab → Resume from IndexedDB banner; Stop & Show Partial Results; simulated offline → online recovery; dynamic `execute` chunk step-down.
-4. **Sharing & export:** Wall post with 0, 5, and 15 selected photos (verifying 10-photo cap behavior); 9:16 Story Rating Card + CORS fallback + Lightbox single-photo Story share; Copy Link + opening deep-link in a fresh session (auto-run); Desktop ZIP export and mobile WebView HTML gallery fallback.
+4. **Sharing & export:** 9:16 Story Rating Card (1 selected photo hero card, 2–9 selected collage, and 0-selected Top collage with descriptive `"Best photos · ..."` captions + CORS fallback); Copy Link + opening deep-link in a fresh session (auto-run); Desktop ZIP export and mobile WebView HTML gallery fallback.

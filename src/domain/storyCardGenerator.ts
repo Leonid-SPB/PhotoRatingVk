@@ -10,6 +10,7 @@ const STORY_HEIGHT = 1920;
 
 export interface BuildStoryCardInput {
   target: RatingTarget;
+  albumId?: 'all' | number;
   albumTitle: string;
   metric: RankingMetric;
   preScanFilter: PreScanFilter;
@@ -42,33 +43,98 @@ export function pickStoryCollagePhotos(
   return photos.slice(0, APP_CONFIG.STORY_MAX_COLLAGE_PHOTOS);
 }
 
-function getMetricHeaderLabel(metric: RankingMetric, lang: AppLanguage): string {
+function getMetricCaptionLabel(metric: RankingMetric, lang: AppLanguage): string {
   if (lang === 'en') {
     switch (metric) {
       case 'engagement':
-        return 'By engagement';
+        return 'by engagement';
       case 'likes':
-        return 'By likes';
+        return 'by likes';
       case 'comments':
-        return 'By comments';
+        return 'by comments';
       case 'reposts':
-        return 'By reposts';
+        return 'by reposts';
       case 'date':
-        return 'By date';
+        return 'by date';
     }
   }
   switch (metric) {
     case 'engagement':
-      return 'По вовлечённости';
+      return 'по вовлечённости';
     case 'likes':
-      return 'По лайкам';
+      return 'по лайкам';
     case 'comments':
-      return 'По комментариям';
+      return 'по комментариям';
     case 'reposts':
-      return 'По репостам';
+      return 'по репостам';
     case 'date':
-      return 'По дате';
+      return 'по дате';
   }
+}
+
+export function formatStoryDateRange(
+  preScanFilter: PreScanFilter,
+  lang: AppLanguage,
+  now: Date = new Date(),
+): string | null {
+  const { dateFrom, dateTo } = preScanFilter;
+  if (!dateFrom && !dateTo) {
+    return null;
+  }
+
+  const currentYear = now.getFullYear();
+  if (dateFrom && dateTo) {
+    const fullYearMatch = /^(\d{4})-01-01$/.exec(dateFrom);
+    if (fullYearMatch?.[1] && dateTo === `${fullYearMatch[1]}-12-31`) {
+      const year = Number.parseInt(fullYearMatch[1], 10);
+      if (year === currentYear) {
+        return lang === 'en' ? 'this year' : 'за этот год';
+      }
+      if (year === currentYear - 1) {
+        return lang === 'en' ? 'last year' : 'за прошлый год';
+      }
+      return lang === 'en' ? String(year) : `за ${year} год`;
+    }
+
+    const fromMs = Date.parse(`${dateFrom}T00:00:00Z`);
+    const toMs = Date.parse(`${dateTo}T00:00:00Z`);
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    if (Number.isFinite(fromMs) && Number.isFinite(toMs)) {
+      const spanDays = Math.round((toMs - fromMs) / 86400000);
+      const daysFromToday = Math.abs(Math.round((todayUtc - toMs) / 86400000));
+      if (spanDays >= 28 && spanDays <= 32 && daysFromToday <= 1) {
+        return lang === 'en' ? 'last 30 days' : 'за 30 дней';
+      }
+    }
+  }
+
+  return `${dateFrom ?? '…'} — ${dateTo ?? '…'}`;
+}
+
+export function buildStoryCaption(params: {
+  albumId?: 'all' | number;
+  albumTitle?: string;
+  metric: RankingMetric;
+  preScanFilter: PreScanFilter;
+  lang: AppLanguage;
+  now?: Date;
+}): string {
+  const parts: string[] = [
+    params.lang === 'en' ? 'Best photos' : 'Лучшие фото',
+    getMetricCaptionLabel(params.metric, params.lang),
+  ];
+
+  const dateLabel = formatStoryDateRange(params.preScanFilter, params.lang, params.now);
+  if (dateLabel) {
+    parts.push(dateLabel);
+  }
+
+  const trimmedAlbum = params.albumTitle?.trim() ?? '';
+  if (params.albumId !== undefined && params.albumId !== 'all' && trimmedAlbum.length > 0) {
+    parts.push(trimmedAlbum);
+  }
+
+  return parts.join(' · ');
 }
 
 function formatMetricPill(photo: VkPhoto, metric: RankingMetric): string {
@@ -300,24 +366,44 @@ export async function buildStoryPayload(input: BuildStoryCardInput): Promise<Bui
       ctx.fillText(heading, STORY_WIDTH / 2, 165);
     }
 
-    const periodParts: string[] = [
-      input.albumTitle,
-      getMetricHeaderLabel(input.metric, input.lang),
-    ];
-    if (input.preScanFilter.dateFrom || input.preScanFilter.dateTo) {
-      periodParts.push(
-        `${input.preScanFilter.dateFrom ?? '…'} — ${input.preScanFilter.dateTo ?? '…'}`,
-      );
-    }
+    const captionText = buildStoryCaption({
+      albumId: input.albumId,
+      albumTitle: input.albumTitle,
+      metric: input.metric,
+      preScanFilter: input.preScanFilter,
+      lang: input.lang,
+    });
     ctx.textAlign = 'center';
     ctx.fillStyle = subColor;
     ctx.font = '500 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const subtitle = truncateCanvasText(ctx, periodParts.join(' · '), STORY_WIDTH - 120);
-    ctx.fillText(subtitle, STORY_WIDTH / 2, 232);
+    const maxCaptionWidth = STORY_WIDTH - 104;
+    let gridTop = 290;
+
+    if (ctx.measureText(captionText).width <= maxCaptionWidth) {
+      ctx.fillText(captionText, STORY_WIDTH / 2, 234);
+    } else {
+      const segments = captionText.split(' · ');
+      let line1 = segments[0] ?? captionText;
+      let splitIdx = 1;
+      while (splitIdx < segments.length) {
+        const candidate = `${line1} · ${segments[splitIdx]}`;
+        if (ctx.measureText(candidate).width <= maxCaptionWidth) {
+          line1 = candidate;
+          splitIdx += 1;
+        } else {
+          break;
+        }
+      }
+      const line2 = segments.slice(splitIdx).join(' · ');
+      ctx.fillText(truncateCanvasText(ctx, line1, maxCaptionWidth), STORY_WIDTH / 2, 224);
+      if (line2) {
+        ctx.fillText(truncateCanvasText(ctx, line2, maxCaptionWidth), STORY_WIDTH / 2, 266);
+        gridTop = 312;
+      }
+    }
 
     // Collage grid area
     const padX = 56;
-    const gridTop = 290;
     const gridBottom = 1690;
     const gridW = STORY_WIDTH - padX * 2;
     const gridH = gridBottom - gridTop;
