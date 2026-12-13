@@ -57,7 +57,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Выбирайте себя, друзей, сообщества, недавние цели или вставляйте любую ссылку vk.ru, короткое имя (durov, tproger) либо числовой ID.',
       },
       {
-        title: '5 режимов рейтинга и период',
+        title: 'Пять режимов рейтинга и период',
         description:
           'Ранжирование по вовлечённости (лайки + комм.×2 + репосты×3, по умолчанию), лайкам, комментариям, репостам или дате; фильтр по дате до сканирования и мгновенные фильтры результатов (подпись, пороги, даты, альбом).',
       },
@@ -69,7 +69,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
       {
         title: 'Истории, ссылки и экспорт',
         description:
-          'Генерация вертикальной карточки 9:16 для VK Историй, прямая ссылка на рейтинг и экспорт в ZIP-архив или HTML-галерею.',
+          'Генерация вертикальной карточки для VK Историй, прямая ссылка на рейтинг и экспорт в ZIP-архив или HTML-галерею.',
       },
     ],
     howToHeading: 'Пошаговые инструкции',
@@ -140,7 +140,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Pick yourself, friends, communities, recent targets, or paste any vk.ru link, handle (durov, tproger), or numeric ID.',
       },
       {
-        title: '5 Ranking Metrics & Filters',
+        title: 'Five Ranking Metrics & Filters',
         description:
           'Rank by Combined Engagement (likes + comments×2 + reposts×3, default), Likes, Comments, Reposts, or Date; filter by date before scanning and refine results instantly by caption, thresholds, dates, or album.',
       },
@@ -152,7 +152,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
       {
         title: 'Stories, Deep-Links & Export',
         description:
-          'Generate a 9:16 VK Story rating collage card, share a deep-link, or export photos as a ZIP archive / HTML gallery.',
+          'Generate a VK Story rating collage card, share a deep-link, or export photos as a ZIP archive / HTML gallery.',
       },
     ],
     howToHeading: 'How-To Guides',

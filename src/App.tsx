@@ -108,6 +108,24 @@ function resolveVkuiPlatform(vkPlatform: LaunchParams['vkPlatform']): PlatformTy
   return 'android';
 }
 
+function isUserCancelledBridgeError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') {
+    return false;
+  }
+  const obj = err as {
+    error_code?: number;
+    error_reason?: string;
+    message?: string;
+    error_data?: { error_code?: number; error_reason?: string };
+  };
+  const code = obj.error_data?.error_code ?? obj.error_code;
+  if (code === 4) {
+    return true;
+  }
+  const reason = `${obj.error_data?.error_reason ?? ''} ${obj.error_reason ?? ''} ${obj.message ?? ''}`;
+  return /user denied|cancel/i.test(reason);
+}
+
 type InitStage = 'connect' | 'directory' | 'albums';
 
 type InitState =
@@ -593,9 +611,17 @@ function PhotoRatingWorkspace({
       const ok = await bridge.recommend();
       if (ok) {
         setSnackbarMessage(t('snackRecommendDone'));
+        return;
       }
+    } catch (err) {
+      if (isUserCancelledBridgeError(err)) return;
+    }
+
+    // Fallback to VKWebAppShare if VKWebAppRecommend is unavailable (e.g., before catalog approval)
+    try {
+      await bridge.share(APP_CONFIG.APP_URL);
     } catch {
-      // User dismissed recommend prompt
+      // User dismissed share sheet
     }
   }, [bridge, t]);
 
@@ -1324,7 +1350,7 @@ function PhotoRatingWorkspace({
                   onAddToFavorites={() => void handleAddToFavorites()}
                   onRecommend={() => void handleRecommendApp()}
                   onShareApp={() => void handleShareApp()}
-                  onOpenHelp={() => setActiveModal('help')}
+                  onOpenSupport={() => bridge.openLink(APP_CONFIG.SUPPORT_GROUP_URL)}
                 />
               </Group>
 
@@ -1473,7 +1499,9 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
         if (cancelled) return;
         const [canFavorite, canRecommend, canShare] = await Promise.all([
           bridge.supports('VKWebAppAddToFavorites'),
-          bridge.supports('VKWebAppRecommend'),
+          capabilities.isMobileWebView
+            ? bridge.supports('VKWebAppRecommend')
+            : Promise.resolve(false),
           bridge.supports('VKWebAppShare'),
         ]);
         if (cancelled) return;

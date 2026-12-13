@@ -26,7 +26,9 @@ describe('App end-to-end flows', () => {
       expect(screen.getByText('Алексей Смирнов')).toBeInTheDocument();
     });
 
-    expect(screen.getByText(`v${APP_CONFIG.APP_VERSION}`)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`^v${APP_CONFIG.APP_VERSION}`))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Группа поддержки' })).toBeInTheDocument();
+    expect(screen.queryByText(/Леонид Азаренков/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Перенос Фото/i)).not.toBeInTheDocument();
 
     // Build rating
@@ -129,6 +131,7 @@ describe('App end-to-end flows', () => {
     });
     expect(screen.queryByRole('button', { name: 'Select User / Community' })).not.toBeInTheDocument();
     expect(container.querySelector('.pr-split-col--mobile')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Recommend' })).toBeInTheDocument();
   });
 
   it('applies mobile compact spacing class on mobile_web and omits it on desktop_web', async () => {
@@ -140,6 +143,7 @@ describe('App end-to-end flows', () => {
       expect(screen.getByText('Welcome!')).toBeInTheDocument();
     });
     expect(mobileContainer.querySelector('.pr-split-col--mobile')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Recommend' })).not.toBeInTheDocument();
     unmount();
 
     const desktopParams = parseLaunchParams('?mock=1&vk_language=en&vk_platform=desktop_web', '');
@@ -150,6 +154,7 @@ describe('App end-to-end flows', () => {
       expect(screen.getByText('Welcome!')).toBeInTheDocument();
     });
     expect(desktopContainer.querySelector('.pr-split-col--mobile')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Recommend' })).not.toBeInTheDocument();
   });
 
   it('shows Top and Return scroll navigation helpers when scrolled down in rated results', async () => {

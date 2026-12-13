@@ -30,7 +30,7 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
 - **No backend server:** The application remains 100% client-side static assets hosted on VK Mini Apps hosting (`vk-miniapps-deploy`).
 - **No VK album mutations / Undo stack:** PhotoRatingVk is strictly read-only on VK photo albums (no `photos.move`, `photos.createAlbum`, `photos.reorderPhotos`, or `photos.delete`); unused MovePhotosVk utilities (`F-11`) are excluded.
 - **No cross-promotion or custom ads:** Footer contains no cross-promo banners to other apps and no ad/donate toggles.
-- **No Wall Post publishing (`VKWebAppShowWallPostBox`):** Removed after VK deprecated/ended support for `VKWebAppShowWallPostBox` in Mini Apps (Nov 2024); replaced by 9:16 Story Rating Cards (`VKWebAppShowStoryBox`), deep-link sharing (`VKWebAppShare`), and ZIP/HTML export.
+- **No Wall Post publishing (`VKWebAppShowWallPostBox`):** Removed after VK deprecated/ended support for `VKWebAppShowWallPostBox` in Mini Apps (Nov 2024); replaced by Story Rating Cards (`VKWebAppShowStoryBox`), deep-link sharing (`VKWebAppShare`), and ZIP/HTML export.
 - **No legacy `xd_connection.js` / `document.referrer` / `sid` redirect logic:** Replaced cleanly by VK Mini Apps launch params and `#hash` deep-linking.
 
 ---
@@ -141,7 +141,7 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
 - `VKWebAppShowWallPostBox` was deprecated by VK Mini Apps (Nov 2024) and removed from PhotoRatingVk 3.0. Users share selected or top-rated photos via **VK Story Rating Cards (`FR-09`)**, **Deep-Link Share/Copy (`FR-09.4`)**, and **ZIP/HTML Export (`FR-10`)**.
 
 ### FR-09: VK Story Sharing (`VKWebAppShowStoryBox`) & Hash Deep-Linking
-- **FR-09.1 (Canvas 9:16 Story Rating Card):**
+- **FR-09.1 (Canvas Story Rating Card):**
   - Generates a crisp `1080×1920` vertical Rating Card on `<canvas>`:
     - Adaptive gradient card backdrop matching current VK theme (`light`/`dark`).
     - Header line 1: target circular avatar (if CORS permits) and rated user/community display name (`target.title`).
@@ -200,7 +200,7 @@ flowchart TD
     UI["Adaptive VKUI Layer (Desktop / Mobile / WebView)"]
     Picker["Unified Searchable Target Picker"]
     Lightbox["Responsive Lightbox & Slideshow"]
-    StoryGen["Canvas 9:16 Story Card Generator"]
+    StoryGen["Canvas Story Card Generator"]
     ExportSvc["Adaptive Export (fflate ZIP / HTML Fallback)"]
     Store["Zustand State Stores + Session Rating LRU"]
     Prefs["Preferences & Recent Targets (VK Bridge Storage + localStorage)"]
@@ -554,7 +554,7 @@ stateDiagram-v2
 ## 8. Story Card Generator & Adaptive Export Design
 
 ### 8.1 Story Rating Card (`src/domain/storyCardGenerator.ts`)
-- **Canvas resolution:** `1080 × 1920` (standard 9:16 VK Story ratio).
+- **Canvas resolution:** `1080 × 1920` (standard vertical VK Story format).
 - **Layout selection:**
   - If user selected 1 photo: Hero single-photo Story card with target avatar/name, descriptive `"Best photos · ..."` caption, rank `#N`, metric pill, and deep-link sticker.
   - Otherwise (0 selected → Top 4 or Top 9; 2–9 selected → exact selected photos):
@@ -625,7 +625,7 @@ stateDiagram-v2
 5. **Phase 5 — Lightbox, Wall Posting, Story Rating Card & Adaptive Export:**
    - Integrate `PhotoLightbox` (`yet-another-react-lightbox`, metadata, original VK link, single-photo Story share, `Space` selection).
    - Implement `wallPostBuilder.ts` + `VKWebAppShowWallPostBox` (10-photo cap handling + grammar-aware RU/EN text).
-   - Implement `storyCardGenerator.ts` (9:16 canvas collage + CORS URL fallback + `VKWebAppShowStoryBox`), `VKWebAppShare` / `VKWebAppCopyText`, and `exportService.ts` + `exportRunner.ts` (`fflate` ZIP + mobile HTML gallery fallback).
+   - Implement `storyCardGenerator.ts` (vertical canvas collage + CORS URL fallback + `VKWebAppShowStoryBox`), `VKWebAppShare` / `VKWebAppCopyText`, and `exportService.ts` + `exportRunner.ts` (`fflate` ZIP + mobile HTML gallery fallback).
 6. **Phase 6 — Help, Onboarding, Polish, QA & `dev` Deploy:**
    - Implement `WelcomeModal`, built-in `HelpModal`, `SettingsModal`, clean `AppFooter` (no cross-promo, VK Bridge Favorite/Recommend).
    - Full automated test suite (`typecheck`, `lint`, `test`, `build`), cross-platform QA (`desktop_web`, `mobile_web`, iOS/Android VK WebViews, light/dark, RU/EN), and deploy to VK Mini Apps `dev` environment (`app_id: 54931713`).
@@ -642,7 +642,7 @@ stateDiagram-v2
 | `F-06` Thumbnail Grid | `FR-06` | Adaptive CSS grid + unambiguous UX (tap = Lightbox, corner checkbox = select, unlimited selection) + 500-photo pagination |
 | `F-07` Lightbox / Slideshow | `FR-07` | Full Highslide parity in `yet-another-react-lightbox` + `Space` selection (Android pinch-zoom without toolbar zoom buttons) |
 | `F-08` Wall Post Publishing | `FR-08` | Removed (deprecated by VK Mini Apps Nov 2024); replaced by Story Cards, Share & Export |
-| `F-09` Shareable Link | `FR-09` | `#hash` deep-link + Copy Link + `VKWebAppShare` + **9:16 Story Rating Card (`VKWebAppShowStoryBox`)** |
+| `F-09` Shareable Link | `FR-09` | `#hash` deep-link + Copy Link + `VKWebAppShare` + **Story Rating Card (`VKWebAppShowStoryBox`)** |
 | *(New)* Adaptive Export | `FR-10` | Client-side `fflate` ZIP + mobile WebView HTML gallery fallback |
 | `F-10` Onboarding & Footer | `FR-11` | Built-in RU/EN Help & Welcome + VK Bridge native actions + **clean footer (no cross-promo)** |
 | `F-11` Dead Legacy Code | Section 1.2 | Explicitly excluded |
@@ -663,4 +663,4 @@ stateDiagram-v2
 1. **Environments:** VK Desktop Web, Mobile Web (`m.vk.ru`), VK Android WebView, VK iOS WebView (light & dark themes, RU & EN locales).
 2. **Permissions & privacy:** Granting all scopes vs. denying `friends`/`groups` (verifying graceful fallback), rating a private/closed profile, rating a public community with 10,000+ photos, rating a VK event (`event*`).
 3. **Scan resilience:** Pause → reload/background tab → Resume from IndexedDB banner; Stop & Show Partial Results; simulated offline → online recovery; dynamic `execute` chunk step-down.
-4. **Sharing & export:** 9:16 Story Rating Card (1 selected photo hero card, 2–9 selected collage, and 0-selected Top collage with descriptive `"Best photos · ..."` captions + CORS fallback); Copy Link + opening deep-link in a fresh session (auto-run); Desktop ZIP export and mobile WebView HTML gallery fallback.
+4. **Sharing & export:** Story Rating Card (1 selected photo hero card, 2–9 selected collage, and 0-selected Top collage with descriptive `"Best photos · ..."` captions + CORS fallback); Copy Link + opening deep-link in a fresh session (auto-run); Desktop ZIP export and mobile WebView HTML gallery fallback.

@@ -1,4 +1,4 @@
-import { Button } from '@vkontakte/vkui';
+import { Button, Footnote } from '@vkontakte/vkui';
 import {
   Icon20FavoriteOutline,
   Icon20HelpOutline,
@@ -17,7 +17,7 @@ interface AppFooterProps {
   onAddToFavorites: () => void;
   onRecommend: () => void;
   onShareApp: () => void;
-  onOpenHelp: () => void;
+  onOpenSupport: () => void;
 }
 
 export function AppFooter({
@@ -29,7 +29,7 @@ export function AppFooter({
   onAddToFavorites,
   onRecommend,
   onShareApp,
-  onOpenHelp,
+  onOpenSupport,
 }: AppFooterProps) {
   const { t } = useI18n();
 
@@ -39,7 +39,7 @@ export function AppFooter({
         {canFavorite && (
           <Button
             size="s"
-            mode="tertiary"
+            mode="secondary"
             disabled={favoriteAdded}
             before={<Icon20FavoriteOutline />}
             title={t('tooltipFavorite')}
@@ -51,7 +51,7 @@ export function AppFooter({
         {canRecommend && (
           <Button
             size="s"
-            mode="tertiary"
+            mode="secondary"
             before={<Icon20LikeOutline />}
             title={t('tooltipRecommend')}
             onClick={onRecommend}
@@ -62,7 +62,7 @@ export function AppFooter({
         {canShare && (
           <Button
             size="s"
-            mode="tertiary"
+            mode="secondary"
             before={<Icon20ShareOutline />}
             title={t('tooltipShareApp')}
             onClick={onShareApp}
@@ -72,32 +72,19 @@ export function AppFooter({
         )}
         <Button
           size="s"
-          mode="tertiary"
+          mode="outline"
           before={<Icon20HelpOutline />}
-          title={t('tooltipHelp')}
-          onClick={onOpenHelp}
+          title={t('tooltipSupport')}
+          onClick={onOpenSupport}
         >
-          {t('helpButton')}
+          {t('footerSupportCommunity')}
         </Button>
       </div>
 
-      <div className="pr-footer-meta">
-        <a href={APP_CONFIG.AUTHOR_URL} target="_blank" rel="noopener noreferrer">
-          {t('footerAuthor')}
-        </a>
-        <span>·</span>
-        <a href={APP_CONFIG.SUPPORT_GROUP_URL} target="_blank" rel="noopener noreferrer">
-          {t('footerSupport')}
-        </a>
-        <span>·</span>
-        <span className="pr-version-tag">v{APP_CONFIG.APP_VERSION}</span>
-        {isMock && (
-          <>
-            <span>·</span>
-            <span>{t('mockModeBadge')}</span>
-          </>
-        )}
-      </div>
+      <Footnote className="pr-footer-version">
+        v{APP_CONFIG.APP_VERSION}
+        {isMock ? ` · ${t('mockModeBadge')}` : ''}
+      </Footnote>
     </footer>
   );
 }
