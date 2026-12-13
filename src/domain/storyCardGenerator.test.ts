@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import type { VkPhoto } from './types';
+import { buildStoryPayload, pickStoryCollagePhotos } from './storyCardGenerator';
+
+function makePhoto(id: number): VkPhoto {
+  return {
+    id,
+    album_id: 101,
+    owner_id: 100,
+    date: 1735689600,
+    text: '',
+    sizes: [{ type: 'y', url: `https://vk.ru/img_${id}.jpg`, width: 1280, height: 960 }],
+    likes: { count: 500 - id },
+    comments: { count: 5 },
+    reposts: { count: 2 },
+  };
+}
+
+describe('storyCardGenerator', () => {
+  it('picks balanced collage photo counts (1, 4, 6, 9)', () => {
+    const mk = (n: number) => Array.from({ length: n }, (_, i) => makePhoto(i + 1));
+    expect(pickStoryCollagePhotos(mk(1))).toHaveLength(1);
+    expect(pickStoryCollagePhotos(mk(5))).toHaveLength(4);
+    expect(pickStoryCollagePhotos(mk(7))).toHaveLength(6);
+    expect(pickStoryCollagePhotos(mk(12))).toHaveLength(9);
+  });
+
+  it('falls back cleanly to direct hero photo URL + clickable deep-link attachment when CORS fails', async () => {
+    const photos = [makePhoto(1), makePhoto(2), makePhoto(3)];
+    const deepLinkUrl = 'https://vk.ru/app54931713#uidGid=durov&albumId=0';
+
+    const built = await buildStoryPayload({
+      target: { ownerId: 1, entityType: 'user', screenName: 'durov', title: 'Pavel Durov' },
+      albumTitle: 'All albums',
+      metric: 'likes',
+      preScanFilter: { dateFrom: null, dateTo: null },
+      photos,
+      deepLinkUrl,
+      lang: 'en',
+      appearance: 'dark',
+      loadImageFn: async () => {
+        throw new Error('CORS blocked');
+      },
+    });
+
+    expect(built.mode).toBe('url_fallback');
+    expect(built.params.backgroundType).toBe('image');
+    expect(built.params.url).toBe('https://vk.ru/img_1.jpg');
+    expect(built.params.attachment).toEqual({
+      text: 'open',
+      type: 'url',
+      url: deepLinkUrl,
+    });
+  });
+});

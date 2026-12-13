@@ -141,9 +141,37 @@ export const en: Record<TranslationKey, string> = {
   emptyFilteredTitle: 'No photos match active filters',
   emptyFilteredText: 'Try lowering the threshold or resetting active filters.',
 
-  // Sharing & Export (Phase 5 hooks)
+  // Lightbox
+  lightboxPrev: 'Previous',
+  lightboxNext: 'Next',
+  lightboxClose: 'Close',
+  lightboxPlay: 'Slideshow',
+  lightboxPause: 'Pause',
+  lightboxZoomIn: 'Zoom in',
+  lightboxZoomOut: 'Zoom out',
+  lightboxSelect: 'Select',
+  lightboxSelected: 'Selected',
+  lightboxSpaceHint: 'Space — toggle selection',
+  lightboxOpenOriginal: 'Open in VK',
+
+  // Sharing, Wall Post, Story & Export
   postToWall: 'Post to Wall',
   shareStory: 'Story',
   exportPhotos: 'Export',
   copyLink: 'Copy Link',
+  copyLinkShort: 'Link',
+  bottomBarDefaultHint: 'Wall post will attach Top',
+  wallPostMaxHint: 'wall post takes first 10',
+  snackWallPosted: 'Wall post published!',
+  snackWallTruncated: 'Wall post published (attached first 10 selected photos).',
+  snackWallCancelled: 'Wall post cancelled.',
+  snackStoryOpened: 'VK Stories editor opened!',
+  snackStoryFallback: 'VK Stories opened with top photo.',
+  snackStoryError: 'Could not open VK Stories editor.',
+  snackLinkCopied: 'Rating deep-link copied!',
+  snackLinkCopyFailed: 'Could not copy link.',
+  exportTaskLabel: 'Exporting photos',
+  snackExportZipDone: 'ZIP archive saved!',
+  snackExportHtmlDone: 'Standalone HTML gallery saved (compatibility mode).',
+  snackExportUnsupported: 'File downloads are restricted in this WebView.',
 };

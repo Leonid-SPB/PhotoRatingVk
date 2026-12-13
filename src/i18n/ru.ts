@@ -139,11 +139,39 @@ export const ru = {
   emptyFilteredTitle: 'Ничего не подходит под фильтры',
   emptyFilteredText: 'Попробуйте снизить порог или сбросить активные фильтры.',
 
-  // Sharing & Export (Phase 5 hooks)
+  // Lightbox
+  lightboxPrev: 'Предыдущее',
+  lightboxNext: 'Следующее',
+  lightboxClose: 'Закрыть',
+  lightboxPlay: 'Слайдшоу',
+  lightboxPause: 'Пауза',
+  lightboxZoomIn: 'Увеличить',
+  lightboxZoomOut: 'Уменьшить',
+  lightboxSelect: 'Выбрать',
+  lightboxSelected: 'Выбрано',
+  lightboxSpaceHint: 'Пробел — переключить выбор',
+  lightboxOpenOriginal: 'Оригинал в VK',
+
+  // Sharing, Wall Post, Story & Export
   postToWall: 'На стену',
   shareStory: 'В историю',
   exportPhotos: 'Экспорт',
   copyLink: 'Копировать ссылку',
+  copyLinkShort: 'Ссылка',
+  bottomBarDefaultHint: 'На стену пойдут Топ',
+  wallPostMaxHint: 'на стену — первые 10',
+  snackWallPosted: 'Запись опубликована на стене!',
+  snackWallTruncated: 'Запись опубликована (прикреплены первые 10 выбранных фото).',
+  snackWallCancelled: 'Публикация на стене отменена.',
+  snackStoryOpened: 'Редактор историй открыт!',
+  snackStoryFallback: 'Редактор историй открыт с лучшим фото.',
+  snackStoryError: 'Не удалось открыть редактор историй.',
+  snackLinkCopied: 'Ссылка на рейтинг скопирована!',
+  snackLinkCopyFailed: 'Не удалось скопировать ссылку.',
+  exportTaskLabel: 'Экспорт фотографий',
+  snackExportZipDone: 'ZIP-архив с фотографиями сохранён!',
+  snackExportHtmlDone: 'Сохранена HTML-галерея (режим совместимости).',
+  snackExportUnsupported: 'Скачивание файлов ограничено в этом WebView.',
 } as const;
 
 export type TranslationKey = keyof typeof ru;

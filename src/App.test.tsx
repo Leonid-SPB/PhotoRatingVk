@@ -29,7 +29,25 @@ describe('App Phase 4 workspace flows', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Топ-10' }));
-    expect(screen.getByText(/Выбрано:/)).toHaveTextContent('10');
+    expect(screen.getAllByText(/Выбрано:/)[0]).toHaveTextContent('10');
+
+    // Exercise Phase 5 Bottom Action Bar: Wall Post, Story, Copy Link
+    fireEvent.click(screen.getByRole('button', { name: /На стену/i }));
+    await waitFor(() => {
+      expect(bridge.mockState.wallPosts).toHaveLength(1);
+    });
+    expect(bridge.mockState.wallPosts[0]?.attachments?.split(',')).toHaveLength(10);
+
+    fireEvent.click(screen.getByRole('button', { name: 'В историю' }));
+    await waitFor(() => {
+      expect(bridge.mockState.stories).toHaveLength(1);
+    });
+
+    fireEvent.click(screen.getByTitle('Копировать ссылку'));
+    await waitFor(() => {
+      expect(bridge.mockState.copiedTexts).toHaveLength(1);
+    });
+    expect(bridge.mockState.copiedTexts[0]).toContain('https://vk.ru/app54931713#');
 
     fireEvent.click(screen.getByLabelText('Switch to English'));
     expect(screen.getByText('Photo Rating 3.0')).toBeInTheDocument();

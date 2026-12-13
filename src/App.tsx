@@ -11,6 +11,7 @@ import {
   PanelHeader,
   PanelHeaderButton,
   Placeholder,
+  Snackbar,
   Spinner,
   SplitCol,
   SplitLayout,
@@ -21,20 +22,24 @@ import { Icon28ErrorCircleOutline } from '@vkontakte/icons';
 import { APP_CONFIG } from './config/constants';
 import { FilterModal } from './components/controls/FilterModal';
 import { ScopeAndRankingBar } from './components/controls/ScopeAndRankingBar';
+import { PhotoLightbox } from './components/lightbox/PhotoLightbox';
 import { PaginationBar } from './components/photos/PaginationBar';
 import { PhotoGrid } from './components/photos/PhotoGrid';
 import { StatsAndToolbar } from './components/photos/StatsAndToolbar';
+import { ActionBottomBar } from './components/sharing/ActionBottomBar';
 import { TargetBar } from './components/target/TargetBar';
 import { TargetPickerModal } from './components/target/TargetPickerModal';
 import { ResumeCheckpointBanner } from './components/tasks/ResumeCheckpointBanner';
 import { TaskProgressCard } from './components/tasks/TaskProgressCard';
 import { sortAndFilterAlbums } from './domain/albums';
-import { getOriginalPhotoUrl, paginatePhotos } from './domain/photos';
+import { paginatePhotos, photoCanonicalKey } from './domain/photos';
 import {
   applyPostScanFilters,
   getAvailableAlbumsFromPhotos,
   rankAndTrimPhotos,
 } from './domain/ranking';
+import { buildStoryPayload } from './domain/storyCardGenerator';
+import { buildWallPostPayload } from './domain/wallPostBuilder';
 import type {
   PreScanFilter,
   RankingMetric,
@@ -47,9 +52,13 @@ import type {
 } from './domain/types';
 import { I18nProvider, useI18n } from './i18n';
 import { detectInitialLanguage } from './i18n/detect';
-import { detectRuntimeCapabilities } from './platform/capabilities';
+import {
+  detectRuntimeCapabilities,
+  type RuntimeCapabilities,
+} from './platform/capabilities';
 import {
   buildDeepLinkHash,
+  buildDeepLinkUrl,
   parseLaunchParams,
   type LaunchParams,
 } from './platform/launchParams';
@@ -61,6 +70,7 @@ import {
 } from './platform/vkBridge';
 import { createAppRuntime, type AppRuntime } from './services/runtime';
 import { buildRatingCacheKey, useRatingStore } from './store/useRatingStore';
+import { runExportTask } from './tasks/runners/exportRunner';
 import {
   buildPartialResultFromCheckpoint,
   runRatingScan,
@@ -81,6 +91,8 @@ type ActiveModalId = 'target_picker' | 'filters' | null;
 interface WorkspaceProps {
   bridge: VkBridgeAdapter;
   launchParams: LaunchParams;
+  capabilities: RuntimeCapabilities;
+  appearance: AppearanceType;
   runtime: AppRuntime | null;
   initState: InitState;
   onRetryInit: () => void;
@@ -90,6 +102,8 @@ interface WorkspaceProps {
 function PhotoRatingWorkspace({
   bridge,
   launchParams,
+  capabilities,
+  appearance,
   runtime,
   initState,
   onRetryInit,
@@ -97,6 +111,12 @@ function PhotoRatingWorkspace({
 }: WorkspaceProps) {
   const { t, language, toggleLanguage } = useI18n();
   const [activeModal, setActiveModal] = useState<ActiveModalId>(null);
+  const [lightboxState, setLightboxState] = useState<{ open: boolean; index: number }>({
+    open: false,
+    index: 0,
+  });
+  const [storyGenerating, setStoryGenerating] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
   const grantedScopes = useRatingStore((s) => s.grantedScopes);
   const selfTarget = useRatingStore((s) => s.selfTarget);
@@ -199,16 +219,23 @@ function PhotoRatingWorkspace({
     }) => {
       if (!runtime) return;
       const store = useRatingStore.getState();
-      const target = override?.resumeFromCheckpoint?.target ?? override?.target ?? store.activeTarget;
+      const target =
+        override?.resumeFromCheckpoint?.target ?? override?.target ?? store.activeTarget;
       if (!target) return;
 
-      const albumId = override?.resumeFromCheckpoint?.albumId ?? override?.albumId ?? store.selectedAlbumId;
-      const metric = override?.resumeFromCheckpoint?.metric ?? override?.metric ?? store.rankingMetric;
+      const albumId =
+        override?.resumeFromCheckpoint?.albumId ?? override?.albumId ?? store.selectedAlbumId;
+      const metric =
+        override?.resumeFromCheckpoint?.metric ?? override?.metric ?? store.rankingMetric;
       const effectiveTopN = override?.resumeFromCheckpoint?.topN ?? override?.topN ?? store.topN;
       const effectiveService =
-        override?.resumeFromCheckpoint?.serviceAlbums ?? override?.serviceAlbums ?? store.serviceAlbums;
+        override?.resumeFromCheckpoint?.serviceAlbums ??
+        override?.serviceAlbums ??
+        store.serviceAlbums;
       const effectivePreFilter =
-        override?.resumeFromCheckpoint?.preScanFilter ?? override?.preScanFilter ?? store.preScanFilter;
+        override?.resumeFromCheckpoint?.preScanFilter ??
+        override?.preScanFilter ??
+        store.preScanFilter;
 
       const albumTitle =
         override?.resumeFromCheckpoint?.albumTitle ??
@@ -218,7 +245,6 @@ function PhotoRatingWorkspace({
 
       store.setBannerError(null);
 
-      // Record target into Recent Targets
       const updatedRecent = await runtime.recentTargetsStore.record(store.recentTargets, target);
       useRatingStore.getState().setRecentTargets(updatedRecent);
 
@@ -279,7 +305,6 @@ function PhotoRatingWorkspace({
     preScanFilter.dateTo,
   ]);
 
-  // Persist user preferences when scan settings change
   const persistPrefPatch = useCallback(
     (patch: Parameters<AppRuntime['preferencesStore']['patch']>[1]) => {
       if (!runtime) return;
@@ -291,7 +316,7 @@ function PhotoRatingWorkspace({
     [runtime],
   );
 
-  // Trigger deep-link auto-run once when initial ready state has deep-link target loaded
+  // Deep-link auto-run on initial ready state
   const deepLinkTriggeredRef = useRef(false);
   useEffect(() => {
     if (
@@ -319,32 +344,50 @@ function PhotoRatingWorkspace({
     [filteredAndSortedPhotos, currentPage],
   );
 
+  const selectedPhotosInOrder = useMemo(() => {
+    if (selectedPhotoKeys.length === 0) return [];
+    const keySet = new Set(selectedPhotoKeys);
+    return filteredAndSortedPhotos.filter((p) => keySet.has(photoCanonicalKey(p)));
+  }, [filteredAndSortedPhotos, selectedPhotoKeys]);
+
   const albumFacets = useMemo(() => {
     if (!resultSnapshot) return [];
     return getAvailableAlbumsFromPhotos(resultSnapshot.photos, resultSnapshot.albumTitleMap);
   }, [resultSnapshot]);
 
-  const handleMinThresholdChange = useCallback(
-    (val: number | null) => {
-      const store = useRatingStore.getState();
-      if (store.displayMetric === 'comments') {
-        store.setPostScanFilter({ minComments: val });
-      } else if (store.displayMetric === 'reposts') {
-        store.setPostScanFilter({ minReposts: val });
-      } else {
-        store.setPostScanFilter({ minLikes: val });
-      }
-    },
-    [],
-  );
+  const currentDeepLinkUrl = useMemo(() => {
+    const target = resultSnapshot?.target ?? activeTarget;
+    if (!target) return APP_CONFIG.APP_URL;
+    return buildDeepLinkUrl({
+      uidGid: target.screenName,
+      albumId: resultSnapshot?.albumId ?? selectedAlbumId,
+      sort: displayMetric,
+      dateFrom: resultSnapshot?.preScanFilter.dateFrom ?? preScanFilter.dateFrom,
+      dateTo: resultSnapshot?.preScanFilter.dateTo ?? preScanFilter.dateTo,
+    });
+  }, [
+    resultSnapshot,
+    activeTarget,
+    selectedAlbumId,
+    displayMetric,
+    preScanFilter.dateFrom,
+    preScanFilter.dateTo,
+  ]);
 
-  const handleOpenLightbox = useCallback(
-    (photo: VkPhoto) => {
-      // Phase 5 replaces this direct fallback with full responsive PhotoLightbox
-      bridge.openLink(getOriginalPhotoUrl(photo));
-    },
-    [bridge],
-  );
+  const handleMinThresholdChange = useCallback((val: number | null) => {
+    const store = useRatingStore.getState();
+    if (store.displayMetric === 'comments') {
+      store.setPostScanFilter({ minComments: val });
+    } else if (store.displayMetric === 'reposts') {
+      store.setPostScanFilter({ minReposts: val });
+    } else {
+      store.setPostScanFilter({ minLikes: val });
+    }
+  }, []);
+
+  const handleOpenLightbox = useCallback((_photo: VkPhoto, pageIndex: number) => {
+    setLightboxState({ open: true, index: pageIndex });
+  }, []);
 
   const handleTogglePhotoSelect = useCallback(
     (photo: VkPhoto, pageIndex: number, shiftKey: boolean) => {
@@ -354,6 +397,130 @@ function PhotoRatingWorkspace({
     },
     [paginated.items],
   );
+
+  const handlePostToWall = useCallback(async () => {
+    if (!resultSnapshot || filteredAndSortedPhotos.length === 0) return;
+    const built = buildWallPostPayload({
+      target: resultSnapshot.target,
+      selectedPhotos: selectedPhotosInOrder,
+      filteredPhotos: filteredAndSortedPhotos,
+      deepLinkUrl: currentDeepLinkUrl,
+      lang: language,
+    });
+
+    try {
+      await bridge.showWallPostBox(built.params);
+      setSnackbarMessage(
+        built.truncatedFromCount ? t('snackWallTruncated') : t('snackWallPosted'),
+      );
+    } catch {
+      setSnackbarMessage(t('snackWallCancelled'));
+    }
+  }, [
+    bridge,
+    currentDeepLinkUrl,
+    filteredAndSortedPhotos,
+    language,
+    resultSnapshot,
+    selectedPhotosInOrder,
+    t,
+  ]);
+
+  const handleShareStory = useCallback(
+    async (singlePhoto?: { photo: VkPhoto; rank: number }) => {
+      if (!resultSnapshot || filteredAndSortedPhotos.length === 0) return;
+      setStoryGenerating(true);
+      try {
+        const storyPhotos = singlePhoto
+          ? [singlePhoto.photo]
+          : selectedPhotosInOrder.length > 0
+            ? selectedPhotosInOrder
+            : filteredAndSortedPhotos;
+
+        const built = await buildStoryPayload({
+          target: resultSnapshot.target,
+          albumTitle: resultSnapshot.albumTitle,
+          metric: displayMetric,
+          preScanFilter: resultSnapshot.preScanFilter,
+          photos: storyPhotos,
+          deepLinkUrl: currentDeepLinkUrl,
+          lang: language,
+          appearance,
+          startRank: singlePhoto?.rank ?? 1,
+        });
+
+        await bridge.showStoryBox(built.params);
+        setSnackbarMessage(
+          built.mode === 'canvas_card' ? t('snackStoryOpened') : t('snackStoryFallback'),
+        );
+      } catch {
+        setSnackbarMessage(t('snackStoryError'));
+      } finally {
+        setStoryGenerating(false);
+      }
+    },
+    [
+      appearance,
+      bridge,
+      currentDeepLinkUrl,
+      displayMetric,
+      filteredAndSortedPhotos,
+      language,
+      resultSnapshot,
+      selectedPhotosInOrder,
+      t,
+    ],
+  );
+
+  const handleExport = useCallback(async () => {
+    if (!runtime || !resultSnapshot || filteredAndSortedPhotos.length === 0) return;
+    const photosToExport =
+      selectedPhotosInOrder.length > 0 ? selectedPhotosInOrder : filteredAndSortedPhotos;
+
+    const outcome = await runExportTask({
+      context: {
+        target: resultSnapshot.target,
+        albumTitle: resultSnapshot.albumTitle,
+        metric: displayMetric,
+        preScanFilter: resultSnapshot.preScanFilter,
+        albumTitleMap: resultSnapshot.albumTitleMap,
+      },
+      photos: photosToExport,
+      supportsZipDownload: capabilities.supportsBlobDownload,
+      taskEngine: runtime.taskEngine,
+      label: t('exportTaskLabel'),
+    });
+
+    if (outcome.snapshot.status === 'aborted') return;
+    if (outcome.modeUsed === 'zip') {
+      setSnackbarMessage(t('snackExportZipDone'));
+    } else if (outcome.modeUsed === 'html_fallback') {
+      setSnackbarMessage(t('snackExportHtmlDone'));
+    } else {
+      setSnackbarMessage(t('snackExportUnsupported'));
+    }
+  }, [
+    capabilities.supportsBlobDownload,
+    displayMetric,
+    filteredAndSortedPhotos,
+    resultSnapshot,
+    runtime,
+    selectedPhotosInOrder,
+    t,
+  ]);
+
+  const handleCopyLink = useCallback(async () => {
+    const ok = await bridge.copyText(currentDeepLinkUrl);
+    setSnackbarMessage(ok ? t('snackLinkCopied') : t('snackLinkCopyFailed'));
+  }, [bridge, currentDeepLinkUrl, t]);
+
+  const handleShareLink = useCallback(async () => {
+    try {
+      await bridge.share(currentDeepLinkUrl);
+    } catch {
+      // User dismissed share sheet
+    }
+  }, [bridge, currentDeepLinkUrl]);
 
   const handleShowPartialFromCheckpoint = useCallback(
     async (checkpoint: RatingScanCheckpoint) => {
@@ -380,6 +547,8 @@ function PhotoRatingWorkspace({
     },
     [runtime],
   );
+
+  const showBottomBar = initState.status === 'ready' && filteredAndSortedPhotos.length > 0;
 
   const modal = (
     <ModalRoot activeModal={activeModal} onClose={() => setActiveModal(null)}>
@@ -424,222 +593,259 @@ function PhotoRatingWorkspace({
   );
 
   return (
-    <SplitLayout modal={modal}>
-      <SplitCol autoSpaced>
-        <View activePanel="main">
-          <Panel id="main">
-            <PanelHeader
-              after={
-                <div className="pr-header-actions">
-                  <PanelHeaderButton
-                    aria-label={t('languageToggleTitle')}
-                    title={t('languageToggleTitle')}
-                    onClick={toggleLanguage}
-                  >
-                    <Subhead weight="2">{t('languageToggle')}</Subhead>
-                  </PanelHeaderButton>
-                </div>
-              }
-            >
-              {t('appTitle')}
-            </PanelHeader>
+    <>
+      <SplitLayout modal={modal}>
+        <SplitCol autoSpaced>
+          <View activePanel="main">
+            <Panel id="main">
+              <PanelHeader
+                after={
+                  <div className="pr-header-actions">
+                    <PanelHeaderButton
+                      aria-label={t('languageToggleTitle')}
+                      title={t('languageToggleTitle')}
+                      onClick={toggleLanguage}
+                    >
+                      <Subhead weight="2">{t('languageToggle')}</Subhead>
+                    </PanelHeaderButton>
+                  </div>
+                }
+              >
+                {t('appTitle')}
+              </PanelHeader>
 
-            <div className="pr-main-col">
-              {initState.status === 'loading' && (
-                <Group>
-                  <Placeholder icon={<Spinner size="l" />} title={t('loadingInit')} />
-                </Group>
-              )}
+              <div className={`pr-main-col${showBottomBar ? ' pr-main-col--with-bar' : ''}`}>
+                {initState.status === 'loading' && (
+                  <Group>
+                    <Placeholder icon={<Spinner size="l" />} title={t('loadingInit')} />
+                  </Group>
+                )}
 
-              {initState.status === 'error' && (
-                <Group>
-                  <Placeholder
-                    icon={<Icon28ErrorCircleOutline width={56} height={56} />}
-                    title={t('initErrorTitle')}
-                    action={
-                      <Button size="m" onClick={onRetryInit}>
-                        {t('retryButton')}
-                      </Button>
-                    }
-                  >
-                    {initState.message || t('initErrorDefault')}
-                  </Placeholder>
-                </Group>
-              )}
-
-              {initState.status === 'ready' && (
-                <>
-                  {!isBusy && savedCheckpoints.length > 0 && (
-                    <ResumeCheckpointBanner
-                      checkpoints={savedCheckpoints}
-                      disabled={isBusy}
-                      onResume={(cp) => void executeScan({ resumeFromCheckpoint: cp })}
-                      onShowPartial={(cp) => void handleShowPartialFromCheckpoint(cp)}
-                      onDiscard={(id) => void handleDiscardCheckpoint(id)}
-                    />
-                  )}
-
-                  {bannerError && (
-                    <Group>
-                      <Banner
-                        title={t('taskStatusFailed')}
-                        subtitle={bannerError}
-                        actions={
-                          <Button
-                            size="s"
-                            mode="secondary"
-                            onClick={() => useRatingStore.getState().setBannerError(null)}
-                          >
-                            {t('filterApplyBtn')}
-                          </Button>
-                        }
-                      />
-                    </Group>
-                  )}
-
-                  <TargetBar
-                    target={activeTarget}
-                    disabled={isBusy}
-                    onOpenPicker={() => setActiveModal('target_picker')}
-                  />
-
-                  <ScopeAndRankingBar
-                    target={activeTarget}
-                    albums={albums}
-                    albumsLoading={albumsLoading}
-                    selectedAlbumId={selectedAlbumId}
-                    rankingMetric={rankingMetric}
-                    topN={topN}
-                    serviceAlbums={serviceAlbums}
-                    preScanFilter={preScanFilter}
-                    busy={isBusy}
-                    onSelectAlbum={(aid) => {
-                      const store = useRatingStore.getState();
-                      store.setSelectedAlbumId(aid);
-                      if (store.activeTarget) {
-                        const key = buildRatingCacheKey({
-                          ownerId: store.activeTarget.ownerId,
-                          albumId: aid,
-                          serviceAlbums: store.serviceAlbums,
-                          metric: store.rankingMetric,
-                          topN: store.topN,
-                          preScanFilter: store.preScanFilter,
-                        });
-                        store.setResultSnapshot(store.getCachedResult(key));
+                {initState.status === 'error' && (
+                  <Group>
+                    <Placeholder
+                      icon={<Icon28ErrorCircleOutline width={56} height={56} />}
+                      title={t('initErrorTitle')}
+                      action={
+                        <Button size="m" onClick={onRetryInit}>
+                          {t('retryButton')}
+                        </Button>
                       }
-                    }}
-                    onRefreshAlbums={() => {
-                      if (activeTarget) {
-                        void loadAlbumsForTarget(activeTarget, true);
-                      }
-                    }}
-                    onChangeMetric={(metric) => {
-                      useRatingStore.getState().setRankingMetric(metric);
-                      persistPrefPatch({ rankingMetric: metric });
-                    }}
-                    onChangeTopN={(nextTopN) => {
-                      useRatingStore.getState().setTopN(nextTopN);
-                      persistPrefPatch({ topN: nextTopN });
-                    }}
-                    onChangeServiceAlbums={(patch) => {
-                      useRatingStore.getState().setServiceAlbums(patch);
-                      persistPrefPatch({
-                        serviceAlbums: {
-                          ...useRatingStore.getState().serviceAlbums,
-                          ...patch,
-                        },
-                      });
-                    }}
-                    onChangePreScanFilter={(patch) => {
-                      useRatingStore.getState().setPreScanFilter(patch);
-                      persistPrefPatch({
-                        preScanFilter: {
-                          ...useRatingStore.getState().preScanFilter,
-                          ...patch,
-                        },
-                      });
-                    }}
-                    onBuildRating={() => void executeScan()}
-                  />
+                    >
+                      {initState.message || t('initErrorDefault')}
+                    </Placeholder>
+                  </Group>
+                )}
 
-                  <TaskProgressCard
-                    snapshot={taskSnapshot}
-                    onPause={() => runtime?.taskEngine.pause('manual')}
-                    onResume={() => runtime?.taskEngine.resume()}
-                    onStopWithPartial={() => runtime?.taskEngine.stopWithPartial()}
-                    onAbort={() => runtime?.taskEngine.abort()}
-                  />
-
-                  {resultSnapshot && (
-                    <StatsAndToolbar
-                      snapshot={resultSnapshot}
-                      shownCount={filteredAndSortedPhotos.length}
-                      selectedCount={selectedPhotoKeys.length}
-                      displayMetric={displayMetric}
-                      reverseOrder={reverseOrder}
-                      postScanFilter={postScanFilter}
-                      busy={isBusy}
-                      onChangeMinThreshold={handleMinThresholdChange}
-                      onToggleReverse={() =>
-                        useRatingStore.getState().setReverseOrder(!reverseOrder)
-                      }
-                      onOpenFilters={() => setActiveModal('filters')}
-                      onRescanGlobal={() => void executeScan({ metric: displayMetric })}
-                      onSelectTop10={() =>
-                        useRatingStore
-                          .getState()
-                          .selectTopNPhotos(filteredAndSortedPhotos, APP_CONFIG.WALL_POST_MAX_PHOTOS)
-                      }
-                      onToggleSelectPage={() =>
-                        useRatingStore.getState().toggleSelectPage(paginated.items)
-                      }
-                      onClearSelection={() => useRatingStore.getState().clearSelection()}
-                    />
-                  )}
-
-                  <PhotoGrid
-                    hasResult={Boolean(resultSnapshot)}
-                    totalPhotosInResult={resultSnapshot?.photos.length ?? 0}
-                    pagePhotos={paginated.items}
-                    startIndex={paginated.startIndex}
-                    metric={displayMetric}
-                    albumTitleMap={resultSnapshot?.albumTitleMap ?? {}}
-                    selectedPhotoKeys={selectedPhotoKeys}
-                    onOpenLightbox={handleOpenLightbox}
-                    onToggleSelect={handleTogglePhotoSelect}
-                    onResetFilters={() => useRatingStore.getState().resetPostScanFilter()}
-                  />
-
-                  <PaginationBar
-                    page={paginated.page}
-                    totalPages={paginated.totalPages}
-                    onChangePage={(p) => useRatingStore.getState().setCurrentPage(p)}
-                  />
-                </>
-              )}
-
-              <footer className="pr-footer" aria-label="Footer">
-                <a href={APP_CONFIG.AUTHOR_URL} target="_blank" rel="noopener noreferrer">
-                  {t('footerAuthor')}
-                </a>
-                <span>·</span>
-                <a href={APP_CONFIG.SUPPORT_GROUP_URL} target="_blank" rel="noopener noreferrer">
-                  {t('footerSupport')}
-                </a>
-                <span>·</span>
-                <span className="pr-version-tag">v{APP_CONFIG.APP_VERSION}</span>
-                {bridge.isMock && (
+                {initState.status === 'ready' && (
                   <>
-                    <span>·</span>
-                    <span>{t('mockModeBadge')}</span>
+                    {!isBusy && savedCheckpoints.length > 0 && (
+                      <ResumeCheckpointBanner
+                        checkpoints={savedCheckpoints}
+                        disabled={isBusy}
+                        onResume={(cp) => void executeScan({ resumeFromCheckpoint: cp })}
+                        onShowPartial={(cp) => void handleShowPartialFromCheckpoint(cp)}
+                        onDiscard={(id) => void handleDiscardCheckpoint(id)}
+                      />
+                    )}
+
+                    {bannerError && (
+                      <Group>
+                        <Banner
+                          title={t('taskStatusFailed')}
+                          subtitle={bannerError}
+                          actions={
+                            <Button
+                              size="s"
+                              mode="secondary"
+                              onClick={() => useRatingStore.getState().setBannerError(null)}
+                            >
+                              {t('filterApplyBtn')}
+                            </Button>
+                          }
+                        />
+                      </Group>
+                    )}
+
+                    <TargetBar
+                      target={activeTarget}
+                      disabled={isBusy}
+                      onOpenPicker={() => setActiveModal('target_picker')}
+                    />
+
+                    <ScopeAndRankingBar
+                      target={activeTarget}
+                      albums={albums}
+                      albumsLoading={albumsLoading}
+                      selectedAlbumId={selectedAlbumId}
+                      rankingMetric={rankingMetric}
+                      topN={topN}
+                      serviceAlbums={serviceAlbums}
+                      preScanFilter={preScanFilter}
+                      busy={isBusy}
+                      onSelectAlbum={(aid) => {
+                        const store = useRatingStore.getState();
+                        store.setSelectedAlbumId(aid);
+                        if (store.activeTarget) {
+                          const key = buildRatingCacheKey({
+                            ownerId: store.activeTarget.ownerId,
+                            albumId: aid,
+                            serviceAlbums: store.serviceAlbums,
+                            metric: store.rankingMetric,
+                            topN: store.topN,
+                            preScanFilter: store.preScanFilter,
+                          });
+                          store.setResultSnapshot(store.getCachedResult(key));
+                        }
+                      }}
+                      onRefreshAlbums={() => {
+                        if (activeTarget) {
+                          void loadAlbumsForTarget(activeTarget, true);
+                        }
+                      }}
+                      onChangeMetric={(metric) => {
+                        useRatingStore.getState().setRankingMetric(metric);
+                        persistPrefPatch({ rankingMetric: metric });
+                      }}
+                      onChangeTopN={(nextTopN) => {
+                        useRatingStore.getState().setTopN(nextTopN);
+                        persistPrefPatch({ topN: nextTopN });
+                      }}
+                      onChangeServiceAlbums={(patch) => {
+                        useRatingStore.getState().setServiceAlbums(patch);
+                        persistPrefPatch({
+                          serviceAlbums: {
+                            ...useRatingStore.getState().serviceAlbums,
+                            ...patch,
+                          },
+                        });
+                      }}
+                      onChangePreScanFilter={(patch) => {
+                        useRatingStore.getState().setPreScanFilter(patch);
+                        persistPrefPatch({
+                          preScanFilter: {
+                            ...useRatingStore.getState().preScanFilter,
+                            ...patch,
+                          },
+                        });
+                      }}
+                      onBuildRating={() => void executeScan()}
+                    />
+
+                    <TaskProgressCard
+                      snapshot={taskSnapshot}
+                      onPause={() => runtime?.taskEngine.pause('manual')}
+                      onResume={() => runtime?.taskEngine.resume()}
+                      onStopWithPartial={() => runtime?.taskEngine.stopWithPartial()}
+                      onAbort={() => runtime?.taskEngine.abort()}
+                    />
+
+                    {resultSnapshot && (
+                      <StatsAndToolbar
+                        snapshot={resultSnapshot}
+                        shownCount={filteredAndSortedPhotos.length}
+                        selectedCount={selectedPhotoKeys.length}
+                        displayMetric={displayMetric}
+                        reverseOrder={reverseOrder}
+                        postScanFilter={postScanFilter}
+                        busy={isBusy}
+                        onChangeMinThreshold={handleMinThresholdChange}
+                        onToggleReverse={() =>
+                          useRatingStore.getState().setReverseOrder(!reverseOrder)
+                        }
+                        onOpenFilters={() => setActiveModal('filters')}
+                        onRescanGlobal={() => void executeScan({ metric: displayMetric })}
+                        onSelectTop10={() =>
+                          useRatingStore
+                            .getState()
+                            .selectTopNPhotos(
+                              filteredAndSortedPhotos,
+                              APP_CONFIG.WALL_POST_MAX_PHOTOS,
+                            )
+                        }
+                        onToggleSelectPage={() =>
+                          useRatingStore.getState().toggleSelectPage(paginated.items)
+                        }
+                        onClearSelection={() => useRatingStore.getState().clearSelection()}
+                      />
+                    )}
+
+                    <PhotoGrid
+                      hasResult={Boolean(resultSnapshot)}
+                      totalPhotosInResult={resultSnapshot?.photos.length ?? 0}
+                      pagePhotos={paginated.items}
+                      startIndex={paginated.startIndex}
+                      metric={displayMetric}
+                      albumTitleMap={resultSnapshot?.albumTitleMap ?? {}}
+                      selectedPhotoKeys={selectedPhotoKeys}
+                      onOpenLightbox={handleOpenLightbox}
+                      onToggleSelect={handleTogglePhotoSelect}
+                      onResetFilters={() => useRatingStore.getState().resetPostScanFilter()}
+                    />
+
+                    <PaginationBar
+                      page={paginated.page}
+                      totalPages={paginated.totalPages}
+                      onChangePage={(p) => useRatingStore.getState().setCurrentPage(p)}
+                    />
                   </>
                 )}
-              </footer>
-            </div>
-          </Panel>
-        </View>
-      </SplitCol>
-    </SplitLayout>
+
+                <footer className="pr-footer" aria-label="Footer">
+                  <a href={APP_CONFIG.AUTHOR_URL} target="_blank" rel="noopener noreferrer">
+                    {t('footerAuthor')}
+                  </a>
+                  <span>·</span>
+                  <a href={APP_CONFIG.SUPPORT_GROUP_URL} target="_blank" rel="noopener noreferrer">
+                    {t('footerSupport')}
+                  </a>
+                  <span>·</span>
+                  <span className="pr-version-tag">v{APP_CONFIG.APP_VERSION}</span>
+                  {bridge.isMock && (
+                    <>
+                      <span>·</span>
+                      <span>{t('mockModeBadge')}</span>
+                    </>
+                  )}
+                </footer>
+              </div>
+
+              <ActionBottomBar
+                visible={showBottomBar}
+                filteredCount={filteredAndSortedPhotos.length}
+                selectedCount={selectedPhotosInOrder.length}
+                busy={isBusy}
+                storyGenerating={storyGenerating}
+                onPostToWall={() => void handlePostToWall()}
+                onShareStory={() => void handleShareStory()}
+                onExport={() => void handleExport()}
+                onCopyLink={() => void handleCopyLink()}
+                onShareLink={() => void handleShareLink()}
+              />
+
+              {snackbarMessage && (
+                <Snackbar onClosed={() => setSnackbarMessage(null)} duration={3200}>
+                  {snackbarMessage}
+                </Snackbar>
+              )}
+            </Panel>
+          </View>
+        </SplitCol>
+      </SplitLayout>
+
+      <PhotoLightbox
+        open={lightboxState.open}
+        index={lightboxState.index}
+        startRank={paginated.startIndex + 1}
+        photos={paginated.items}
+        selectedPhotoKeys={selectedPhotoKeys}
+        albumTitleMap={resultSnapshot?.albumTitleMap ?? {}}
+        onClose={() => setLightboxState((prev) => ({ ...prev, open: false }))}
+        onToggleSelect={(photo, pageIdx) => handleTogglePhotoSelect(photo, pageIdx, false)}
+        onSharePhotoToStory={(photo, rank) => void handleShareStory({ photo, rank })}
+        onOpenOriginalLink={(url) => bridge.openLink(url)}
+      />
+    </>
   );
 }
 
@@ -704,7 +910,7 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
           useRatingStore.getState().setDirectoryData({ communities: commList });
         }
       } catch {
-        // User declined scope prompt; remain cleanly in current degraded mode
+        // User declined scope prompt
       }
     },
     [bridge, launchParams.vkUserId, runtime],
@@ -749,7 +955,6 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
           void bridge.resizeWindow(size.width, size.height);
         }
 
-        // Request full scopes with graceful fallback to minimal 'photos' scope
         let authResult;
         try {
           authResult = await bridge.getAuthToken(
@@ -828,7 +1033,6 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
           communities: communitiesList,
         });
 
-        // Resolve deep-link target if present, otherwise default to current user
         let initialTarget: RatingTarget | null = selfTarget;
         if (launchParams.deepLink.uidGid) {
           const resolved = await rt.endpoints
@@ -889,6 +1093,8 @@ export function App({ launchParams: injectedParams, bridge: injectedBridge }: Ap
             <PhotoRatingWorkspace
               bridge={bridge}
               launchParams={launchParams}
+              capabilities={capabilities}
+              appearance={appearance}
               runtime={runtime}
               initState={initState}
               onRetryInit={handleRetry}

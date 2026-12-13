@@ -20,6 +20,10 @@ body,
   padding: 10px 12px 24px;
 }
 
+.pr-main-col--with-bar {
+  padding-bottom: 108px;
+}
+
 .pr-header-actions {
   display: inline-flex;
   align-items: center;
@@ -275,4 +279,92 @@ body,
 .pr-version-tag {
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
+}
+
+.pr-bottom-bar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pr-bottom-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pr-lightbox-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(20, 24, 34, 0.72);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 4px;
+}
+
+.pr-lightbox-btn--selected {
+  background: #2688eb;
+  border-color: #2688eb;
+}
+
+.pr-lightbox-footer {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 28%);
+}
+
+.pr-lightbox-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.pr-lightbox-meta-sub {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+}
+
+.pr-lightbox-caption {
+  margin-top: 6px;
+  max-height: 84px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pr-lightbox-orig-link {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pr-lightbox-orig-link:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
