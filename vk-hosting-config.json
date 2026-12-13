@@ -1,6 +1,7 @@
 {
   "static_path": "build",
   "app_id": 54931713,
+  "noprompt": true,
   "endpoints": {
     "mobile": "index.html",
     "web": "index.html",
