@@ -92,7 +92,7 @@ export class TaskEngine {
     this.isMobileWebView = options.isMobileWebView ?? false;
     this.baseTitle =
       options.baseDocumentTitle ??
-      (typeof document !== 'undefined' && document.title ? document.title : 'Рейтинг фото 3.0');
+      (typeof document !== 'undefined' && document.title ? document.title : 'Рейтинг Фото 3.0');
   }
 
   getSnapshot(): TaskSnapshot {

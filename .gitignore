@@ -1,9 +1,6 @@
 /doc/etc/
-/prod
 /tmp
 /lib
-/source/.ftpsync_settings
-/scripts/log.txt
 /node_modules
 /build
 /build.zip

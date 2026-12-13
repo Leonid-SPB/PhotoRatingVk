@@ -2,7 +2,7 @@
 
 | Metadata | Value |
 |---|---|
-| **Application Name** | Рейтинг фото 3.0 / Photo Rating 3.0 |
+| **Application Name** | Рейтинг Фото 3.0 / Photo Rating 3.0 |
 | **Version** | `3.0.1` (increment last segment on every VK Mini Apps upload) |
 | **Platform** | VK Mini Apps (`vk.ru` Desktop Web, `m.vk.ru` Mobile Web, VK iOS / Android / iPad WebViews) |
 | **Target VK App ID** | `54931713` ([https://vk.ru/app54931713](https://vk.ru/app54931713)) |
@@ -147,7 +147,7 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
     - Header line 1: target circular avatar (if CORS permits) and rated user/community display name (`target.title`).
     - Header line 2: localized descriptive caption showing **"Best photos · by <metric>"** / **"Лучшие фото · по <метрике>"** (or **"Latest photos"** / **"Последние фото"** when sorted by date), plus optional **date range** (readable preset like `last year` / `this year` / `last 30 days` or custom dates; omitted if not set) and optional **album name** (only when a specific album is selected; omitted for `All albums`), e.g. `Best photos · by engagement · last year`.
     - Photo collage layout adapting cleanly to available photos: uses exact selected photos (`1` hero card or `2–9` collage with true `#rank` badges) if any are selected, otherwise balanced Top `1 / 4 / 6 / 9` rated photos with rounded corners, center-cover crop, and per-tile `#rank` + metric badge.
-    - Subtle `"Рейтинг фото 3.0"` / `"Photo Rating 3.0"` footer watermark.
+    - Subtle `"Рейтинг Фото 3.0"` / `"Photo Rating 3.0"` footer watermark.
   - Exports canvas as JPEG data URL (`blob`) and opens `VKWebAppShowStoryBox` with `background_type: 'image'` and clickable deep-link attachment `{ text: 'open', type: 'url', url: deepLinkUrl }`.
 - **FR-09.2 (Automatic CORS fallback):** If canvas image fetching fails due to CORS restrictions on a given host/WebView, automatically falls back to `VKWebAppShowStoryBox` using the direct HTTPS `url` of the `#1` (or first selected) photo plus the clickable deep-link attachment.
 - **FR-09.3 (Single-photo or multi-photo Story selection):** Selecting 1 photo in the grid or Lightbox and tapping **Story** in the bottom action bar renders a single-photo hero Story card; selecting 2–9 photos renders a collage of those exact selections.
@@ -546,7 +546,7 @@ stateDiagram-v2
 ```
 
 - **Web Worker (`src/workers/background.worker.ts`):** Provides unthrottled `START_TICK` / `CANCEL_TICK` timers for `RateLimiter` and `TaskEngine` so scanning huge VK communities continues at full 3 req/sec speed in hidden desktop tabs without `HackTimer` monkey-patching.
-- **Web Locks & Visibility:** Acquires `navigator.locks.request('photorating-active-task', ...)` during active scans/exports; updates `document.title` (`[64%] Рейтинг фото 3.0`); flushes IndexedDB checkpoint on `visibilitychange(hidden)` / `pagehide` so mobile WebView suspensions recover cleanly via `<ResumeCheckpointBanner />`.
+- **Web Locks & Visibility:** Acquires `navigator.locks.request('photorating-active-task', ...)` during active scans/exports; updates `document.title` (`[64%] Рейтинг Фото 3.0`); flushes IndexedDB checkpoint on `visibilitychange(hidden)` / `pagehide` so mobile WebView suspensions recover cleanly via `<ResumeCheckpointBanner />`.
 - **Stop & Show Partial Results:** Unlike legacy PhotoRatingVk (which had no cancel button), tapping **"Stop & Show"** during a scan immediately halts remaining batches, enriches album titles for already-collected photos, marks the snapshot `isPartial: true`, and displays the top photos discovered so far (with a banner noting `Partial rating: scanned X of Y photos`).
 
 ---
@@ -574,7 +574,7 @@ stateDiagram-v2
 
 - **Root Providers:** `<ConfigProvider>` (synced to `VKWebAppUpdateConfig` with explicit `vkcom` / `ios` / `android` platform and `isWebView`) → `<AdaptivityProvider>` → `<AppRoot>` → `<SplitLayout>` → full-width `<SplitCol className="pr-split-col" autoSpaced>`.
 - **Header & Target Controls:**
-  - Full-width `<PanelHeader fixed={false}>` matching panel width with symmetrical controls: Globe + Language toggle on the left (`before`), centered App Title (`Рейтинг фото 3.0` / `Photo Rating 3.0`), and Help button on the right (`after`).
+  - Full-width `<PanelHeader fixed={false}>` matching panel width with symmetrical controls: Globe + Language toggle on the left (`before`), centered App Title (`Рейтинг Фото 3.0` / `Photo Rating 3.0`), and Help button on the right (`after`).
   - **Target Card:** Compact avatar + target name + handle + **"Select User / Community"** button (shortened to **"Select"** on mobile platforms so avatar/title are never covered) opening wide non-shifting `TargetPickerModal` (`Friends` / `Communities` / `By Link or ID` / `Recent`) with a single right-aligned header close button (`hideCloseButton`).
   - **Scan Scope Row:** Album selector (`(All Albums)` or specific album, with inline spinner + indeterminate bar while loading), Ranking Metric selector (**Engagement** default first, then Likes / Comments / Reposts / Date), Top-N selector (`50` / `100` / `200` / `300` / `500` / `1,000` / `5,000` / `10,000` / `All`), collapsible **Additional parameters** (Service Album toggles `Wall`/`Profile`/`Saved` + Date Range presets — rendered in a 2×2 grid on Android), and primary **"Build Rating!"** CTA button.
 - **Active Scan Progress:**

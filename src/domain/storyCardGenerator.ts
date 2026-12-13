@@ -448,7 +448,7 @@ export async function buildStoryPayload(input: BuildStoryCardInput): Promise<Bui
     ctx.textAlign = 'center';
     ctx.fillStyle = subColor;
     ctx.font = '600 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const brand = input.lang === 'ru' ? 'Рейтинг фото 3.0' : 'Photo Rating 3.0';
+    const brand = input.lang === 'ru' ? 'Рейтинг Фото 3.0' : 'Photo Rating 3.0';
     ctx.fillText(brand, STORY_WIDTH / 2, 1790);
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);

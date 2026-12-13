@@ -4,7 +4,7 @@ export const APP_CONFIG = {
   APP_URL: 'https://vk.ru/app54931713',
   SUPPORT_GROUP_URL: 'https://vk.ru/club45558877',
   AUTHOR_URL: 'https://vk.ru/id105876',
-  FALLBACK_THUMB_URL: './blue-heart150.png',
+  FALLBACK_THUMB_URL: './logo150.png',
 
   VK_API_VERSION: '5.199',
   VK_AUTH_SCOPE_FULL: 'photos,friends,groups',

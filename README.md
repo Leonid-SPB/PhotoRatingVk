@@ -1,6 +1,6 @@
 # Photo Rating 3.0 — VK Mini App
 
-![Photo Rating 3.0 Logo](public/blue-heart150.png)
+![Photo Rating 3.0 Logo](public/logo150.png)
 
 Modern VK Mini App built with React 19, TypeScript, VKUI, and VK Bridge for discovering, filtering, sharing, and exporting the highest-rated photos of any accessible VK user or community (`vk.ru`).
 

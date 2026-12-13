@@ -39,7 +39,7 @@ describe('i18n', () => {
     );
 
     expect(screen.getByTestId('lang')).toHaveTextContent('ru');
-    expect(screen.getByTestId('title')).toHaveTextContent('Рейтинг фото 3.0');
+    expect(screen.getByTestId('title')).toHaveTextContent('Рейтинг Фото 3.0');
 
     fireEvent.click(screen.getByText('toggle'));
     expect(screen.getByTestId('lang')).toHaveTextContent('en');
