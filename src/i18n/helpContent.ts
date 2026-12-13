@@ -59,12 +59,12 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
       {
         title: '5 режимов рейтинга и период',
         description:
-          'Ранжирование по лайкам, комментариям, репостам, вовлечённости (лайки + комм.×2 + репосты×3) или дате; фильтр по дате до сканирования для подборок вроде «Лучшие фото года».',
+          'Ранжирование по вовлечённости (лайки + комм.×2 + репосты×3, по умолчанию), лайкам, комментариям, репостам или дате; фильтр по дате до сканирования и мгновенные фильтры результатов (подпись, пороги, даты, альбом).',
       },
       {
         title: 'Удобный просмотр и выбор',
         description:
-          'Нажатие на фото открывает полноэкранную галерею со слайдшоу; галочка в углу, Shift+Click и долгое нажатие позволяют выбрать любое число фото.',
+          'Нажатие на фото открывает полноэкранную галерею со слайдшоу (масштаб жестом щипка на смартфоне, выбор клавишей Пробел на ПК); галочка в углу, Shift+Click и долгое нажатие позволяют выбрать любое число фото.',
       },
       {
         title: 'Истории, ссылки и экспорт',
@@ -78,7 +78,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         id: 'target',
         title: 'Как выбрать пользователя или сообщество',
         steps: [
-          'Нажмите кнопку «Выбрать пользователя / сообщество» в верхней карточке цели.',
+          'Нажмите кнопку «Выбрать пользователя / сообщество» (или «Выбрать» на мобильном) в верхней карточке цели.',
           'Найдите нужного друга или сообщество во вкладках с мгновенным поиском, либо откройте вкладку «Ссылка / ID».',
           'Вставьте ссылку (например, https://vk.ru/tproger), короткое имя (durov) или ID (-45558877) и нажмите «Найти».',
         ],
@@ -91,15 +91,17 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Выберите «(Все альбомы)» или конкретный альбом из списка.',
           'Выберите метрику рейтинга (по умолчанию — вовлечённость) и лимит (от 50 до 10 000 или Все).',
           'При необходимости раскройте «Дополнительные параметры», чтобы включить/отключить Стену, Профиль, Сохранённые или задать даты.',
-          'Нажмите «Рейтинг!». На больших сообществах можно поставить сканирование на Паузу или нажать «Стоп и показать», чтобы сразу увидеть собранный топ.',
+          'Нажмите «Рейтинг!». На больших сообществах можно поставить сканирование на Паузу или нажать «Стоп и показать» («Стоп» на Android), чтобы сразу увидеть собранный топ.',
+          'После сканирования используйте порог, кнопку «Фильтры» (поиск в описании, пороги, даты, альбом) или «Обратный порядок» без повторных запросов к VK.',
         ],
       },
       {
         id: 'share',
-        title: 'Как поделиться в Истории или скачать фото',
+        title: 'Как поделиться в Истории, ссылкой или скачать фото',
         steps: [
-          'Отметьте нужные фотографии галочкой в правом верхнем углу (или нажмите «Топ-10» / «Страница»).',
-          'Нажмите «В историю», чтобы создать вертикальную карточку-коллаж 9:16 с кликабельной ссылкой на рейтинг.',
+          'Отметьте нужные фотографии галочкой в правом верхнем углу, клавишей Пробел в просмотре, либо кнопками «Топ-10» / «Страница» / «Все».',
+          'Нажмите «В историю»: 1 выбранное фото создаст карточку с этим фото, 2–9 фото — коллаж из выбранных, а без выбора — коллаж из лучших фото с подписью («Лучшие фото», метрика, период/альбом) и кликабельной ссылкой на рейтинг.',
+          'Нажмите «Ссылка» или «Поделиться», чтобы скопировать или отправить прямую ссылку на рейтинг (она открывается с автозапуском).',
           'Нажмите «Экспорт», чтобы скачать все выбранные (или все отфильтрованные) фотографии в ZIP-архиве с офлайн-галереей.',
         ],
       },
@@ -138,14 +140,14 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Pick yourself, friends, communities, recent targets, or paste any vk.ru link, handle (durov, tproger), or numeric ID.',
       },
       {
-        title: '5 Ranking Metrics & Date Period',
+        title: '5 Ranking Metrics & Filters',
         description:
-          'Rank by Likes, Comments, Reposts, Combined Engagement (likes + comments×2 + reposts×3), or Date; filter by date before scanning for accurate "Best of Year" ratings.',
+          'Rank by Combined Engagement (likes + comments×2 + reposts×3, default), Likes, Comments, Reposts, or Date; filter by date before scanning and refine results instantly by caption, thresholds, dates, or album.',
       },
       {
         title: 'Unambiguous Viewing & Selection',
         description:
-          'Tap any photo to open the fullscreen Lightbox with slideshow; use the corner checkbox, Shift+Click, or long-press to select any number of photos.',
+          'Tap any photo to open the fullscreen Lightbox with slideshow (pinch-to-zoom on mobile, Space to select on desktop); use the corner checkbox, Shift+Click, or long-press to select any number of photos.',
       },
       {
         title: 'Stories, Deep-Links & Export',
@@ -159,7 +161,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
         id: 'target',
         title: 'Selecting a user or community',
         steps: [
-          'Click "Select User / Community" on the target card at the top.',
+          'Click "Select User / Community" (or "Select" on mobile) on the target card at the top.',
           'Search your Friends or Communities tabs, or switch to the "Link / ID" tab.',
           'Paste a VK URL (e.g., https://vk.ru/tproger), screen name (durov), or ID (-45558877) and click "Find".',
         ],
@@ -172,15 +174,17 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Choose "(All albums)" or pick a specific album.',
           'Select your ranking metric (Engagement by default) and Top-N limit (50 up to 10,000, or All).',
           'Optionally expand "Additional parameters" to toggle Wall/Profile/Saved or choose a date range.',
-          'Click "Build Rating!". On large communities you can Pause/Resume or click "Stop & Show" to view partial top results immediately.',
+          'Click "Build Rating!". On large communities you can Pause/Resume or click "Stop & Show" ("Stop" on Android) to view partial top results immediately.',
+          'After scanning, refine results locally with the min threshold, "Filters" modal (caption search, thresholds, dates, album), or "Reverse order".',
         ],
       },
       {
         id: 'share',
-        title: 'Sharing to VK Stories & Exporting',
+        title: 'Sharing to VK Stories, Deep-Links & Exporting',
         steps: [
-          'Select photos via the corner checkboxes (or use "Top 10" / "Page").',
-          'Click "Story" to render a 9:16 collage card with a clickable link sticker back to the rating.',
+          'Select photos via corner checkboxes, Space inside the Lightbox, or "Top 10" / "Page" / "All" toolbar buttons.',
+          'Click "Story": 1 selected photo creates a single-photo Story card, 2–9 selected photos build a collage of those exact picks, and 0 selected automatically uses top-rated photos — with target name, descriptive "Best photos" caption (metric + active date/album), and a clickable deep-link.',
+          'Click "Link" or "Share" to copy or send a direct deep-link that auto-runs this rating when opened.',
           'Click "Export" to download all selected (or all filtered) photos as a ZIP archive or standalone HTML gallery.',
         ],
       },

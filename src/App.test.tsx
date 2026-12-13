@@ -129,4 +129,68 @@ describe('App end-to-end flows', () => {
     });
     expect(screen.queryByRole('button', { name: 'Select User / Community' })).not.toBeInTheDocument();
   });
+
+  it('shows Top and Return scroll navigation helpers when scrolled down in rated results', async () => {
+    const launchParams = parseLaunchParams('?mock=1&vk_language=en', '');
+    const bridge = createMockVkBridge(100001);
+    render(<App launchParams={launchParams} bridge={bridge} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Welcome!')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Get Started' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Build Rating!' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Build Rating!' }));
+    await waitFor(
+      () => {
+        expect(screen.getByText('Top 10')).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
+
+    // Hidden at scrollY = 0
+    expect(
+      screen.queryByRole('button', { name: 'Scroll back up to rating controls' }),
+    ).not.toBeInTheDocument();
+
+    // Scroll down past top controls
+    Object.defineProperty(window, 'scrollY', { value: 420, writable: true, configurable: true });
+    fireEvent.scroll(window);
+
+    const topBtn = await screen.findByRole('button', {
+      name: 'Scroll back up to rating controls',
+    });
+    expect(topBtn).toBeInTheDocument();
+
+    let scrolledToTop = false;
+    let scrolledBackTarget: number | null = null;
+    window.scrollTo = ((opts?: ScrollToOptions | number) => {
+      if (typeof opts === 'object') {
+        if (opts?.top === 0) scrolledToTop = true;
+        else if (typeof opts?.top === 'number') scrolledBackTarget = opts.top;
+      } else if (opts === 0) {
+        scrolledToTop = true;
+      } else if (typeof opts === 'number') {
+        scrolledBackTarget = opts;
+      }
+    }) as typeof window.scrollTo;
+
+    fireEvent.click(topBtn);
+    expect(scrolledToTop).toBe(true);
+
+    // Back at top shows Return button
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+    fireEvent.scroll(window);
+
+    const returnBtn = await screen.findByRole('button', {
+      name: 'Return to previous scroll position',
+    });
+    expect(returnBtn).toBeInTheDocument();
+
+    fireEvent.click(returnBtn);
+    expect(scrolledBackTarget).toBe(420);
+  });
 });

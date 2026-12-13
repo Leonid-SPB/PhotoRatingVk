@@ -145,7 +145,7 @@ PhotoRatingVk 3.0 is a ground-up refactoring of legacy PhotoRatingVk 2.x that mi
   - Generates a crisp `1080×1920` vertical Rating Card on `<canvas>`:
     - Adaptive gradient card backdrop matching current VK theme (`light`/`dark`).
     - Header line 1: target circular avatar (if CORS permits) and rated user/community display name (`target.title`).
-    - Header line 2: localized descriptive caption always including **"Best photos"** / **"Лучшие фото"** and active ranking metric, plus optional **date range** (readable preset like `last year` / `this year` / `last 30 days` or custom dates; omitted if not set) and optional **album name** (only when a specific album is selected; omitted for `All albums`), e.g. `Best photos · by engagement · last year`.
+    - Header line 2: localized descriptive caption showing **"Best photos · by <metric>"** / **"Лучшие фото · по <метрике>"** (or **"Latest photos"** / **"Последние фото"** when sorted by date), plus optional **date range** (readable preset like `last year` / `this year` / `last 30 days` or custom dates; omitted if not set) and optional **album name** (only when a specific album is selected; omitted for `All albums`), e.g. `Best photos · by engagement · last year`.
     - Photo collage layout adapting cleanly to available photos: uses exact selected photos (`1` hero card or `2–9` collage with true `#rank` badges) if any are selected, otherwise balanced Top `1 / 4 / 6 / 9` rated photos with rounded corners, center-cover crop, and per-tile `#rank` + metric badge.
     - Subtle `"Рейтинг фото 3.0"` / `"Photo Rating 3.0"` footer watermark.
   - Exports canvas as JPEG data URL (`blob`) and opens `VKWebAppShowStoryBox` with `background_type: 'image'` and clickable deep-link attachment `{ text: 'open', type: 'url', url: deepLinkUrl }`.
@@ -574,7 +574,7 @@ stateDiagram-v2
 
 - **Root Providers:** `<ConfigProvider>` (synced to `VKWebAppUpdateConfig` with explicit `vkcom` / `ios` / `android` platform and `isWebView`) → `<AdaptivityProvider>` → `<AppRoot>` → `<SplitLayout>` → full-width `<SplitCol className="pr-split-col" autoSpaced>`.
 - **Header & Target Controls:**
-  - Full-width `<PanelHeader fixed={false}>` matching panel width with centered App Title (`Рейтинг фото 3.0` / `Photo Rating 3.0`), and right actions ordered `[Globe + Language toggle, Help]`.
+  - Full-width `<PanelHeader fixed={false}>` matching panel width with symmetrical controls: Globe + Language toggle on the left (`before`), centered App Title (`Рейтинг фото 3.0` / `Photo Rating 3.0`), and Help button on the right (`after`).
   - **Target Card:** Compact avatar + target name + handle + **"Select User / Community"** button (shortened to **"Select"** on mobile platforms so avatar/title are never covered) opening wide non-shifting `TargetPickerModal` (`Friends` / `Communities` / `By Link or ID` / `Recent`) with a single right-aligned header close button (`hideCloseButton`).
   - **Scan Scope Row:** Album selector (`(All Albums)` or specific album, with inline spinner + indeterminate bar while loading), Ranking Metric selector (**Engagement** default first, then Likes / Comments / Reposts / Date), Top-N selector (`50` / `100` / `200` / `300` / `500` / `1,000` / `5,000` / `10,000` / `All`), collapsible **Additional parameters** (Service Album toggles `Wall`/`Profile`/`Saved` + Date Range presets — rendered in a 2×2 grid on Android), and primary **"Build Rating!"** CTA button.
 - **Active Scan Progress:**

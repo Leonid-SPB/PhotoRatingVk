@@ -21,6 +21,8 @@ import {
 } from '@vkontakte/vkui';
 import type { PlatformType } from '@vkontakte/vkui';
 import {
+  Icon20ArrowDownOutline,
+  Icon20ArrowUpOutline,
   Icon24GlobeOutline,
   Icon24HelpOutline,
   Icon28ErrorCircleOutline,
@@ -147,7 +149,9 @@ function PhotoRatingWorkspace({
   onGrantScope,
 }: WorkspaceProps) {
   const isMobile = vkuiPlatform !== 'vkcom';
-  const isAndroid = vkuiPlatform === 'android';
+  const isAndroid =
+    launchParams.vkPlatform === 'mobile_android' ||
+    launchParams.vkPlatform === 'mobile_android_messenger';
   const { t, language, setLanguage, toggleLanguage } = useI18n();
   const [activeModal, setActiveModal] = useState<ActiveModalId>(null);
   const [favoriteAdded, setFavoriteAdded] = useState(launchParams.isFavorite);
@@ -159,7 +163,15 @@ function PhotoRatingWorkspace({
   const [loadingPartial, setLoadingPartial] = useState(false);
   const [deepLinkLoading, setDeepLinkLoading] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [savedScrollY, setSavedScrollY] = useState<number | null>(null);
+  const [bottomBarHeight, setBottomBarHeight] = useState<number>(
+    isAndroid ? 124 : isMobile ? 86 : 66,
+  );
   const albumsAbortRef = useRef<AbortController | null>(null);
+  const controlsAnchorRef = useRef<HTMLDivElement | null>(null);
+  const bottomBarRef = useRef<HTMLDivElement | null>(null);
+  const scrollJumpGraceUntilRef = useRef(0);
   const preferences = useRatingStore((s) => s.preferences);
 
   const grantedScopes = useRatingStore((s) => s.grantedScopes);
@@ -863,6 +875,109 @@ function PhotoRatingWorkspace({
   );
 
   const showBottomBar = initState.status === 'ready' && filteredAndSortedPhotos.length > 0;
+  const hasRatedSelection = selectedPhotosInOrder.length > 0;
+
+  // Show the quick scroll-up button once the target/scope controls scroll above the viewport,
+  // and clear the "Return" bookmark if the user manually scrolls down again.
+  useEffect(() => {
+    if (initState.status !== 'ready') {
+      setShowScrollTop(false);
+      setSavedScrollY(null);
+      return;
+    }
+
+    const updateFromScroll = () => {
+      const y = typeof window !== 'undefined' ? window.scrollY : 0;
+      const el = controlsAnchorRef.current;
+      const pastControls = el ? el.getBoundingClientRect().bottom < 0 || y > 240 : y > 240;
+      setShowScrollTop(pastControls);
+      if (pastControls && Date.now() > scrollJumpGraceUntilRef.current) {
+        setSavedScrollY(null);
+      }
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined' && controlsAnchorRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          const pastControls = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+          setShowScrollTop(pastControls);
+          if (pastControls && Date.now() > scrollJumpGraceUntilRef.current) {
+            setSavedScrollY(null);
+          }
+        },
+        { threshold: 0 },
+      );
+      observer.observe(controlsAnchorRef.current);
+    }
+
+    window.addEventListener('scroll', updateFromScroll, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', updateFromScroll);
+    };
+  }, [initState.status]);
+
+  // Clear saved scroll bookmark whenever the results view context changes
+  useEffect(() => {
+    setSavedScrollY(null);
+  }, [
+    activeTarget?.ownerId,
+    selectedAlbumId,
+    currentPage,
+    displayMetric,
+    reverseOrder,
+    postScanFilter,
+  ]);
+
+  // Keep footer spacing and floating Top/Return button offset synced to the actual bottom bar height
+  useEffect(() => {
+    if (!showBottomBar) return;
+    const el = bottomBarRef.current;
+    if (!el) return;
+
+    const syncHeight = () => {
+      const measured = Math.ceil(el.getBoundingClientRect().height || el.offsetHeight || 0);
+      if (measured > 0) {
+        setBottomBarHeight(measured);
+      }
+    };
+    syncHeight();
+
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [showBottomBar, isMobile, isAndroid, language, hasRatedSelection]);
+
+  const handleScrollToTop = useCallback(() => {
+    const currentY = typeof window !== 'undefined' ? window.scrollY : 0;
+    if (currentY > 100) {
+      setSavedScrollY(currentY);
+      scrollJumpGraceUntilRef.current = Date.now() + 900;
+    }
+    const el = controlsAnchorRef.current;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleScrollBack = useCallback(() => {
+    if (savedScrollY === null) return;
+    const targetY = savedScrollY;
+    setSavedScrollY(null);
+    scrollJumpGraceUntilRef.current = Date.now() + 900;
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    }
+  }, [savedScrollY]);
 
   const modal = (
     <ModalRoot activeModal={activeModal} onClose={() => setActiveModal(null)}>
@@ -930,26 +1045,26 @@ function PhotoRatingWorkspace({
               <PanelHeader
                 className="pr-panel-header"
                 fixed={false}
+                before={
+                  <PanelHeaderButton
+                    aria-label={t('languageToggleTitle')}
+                    title={t('languageToggleTitle')}
+                    onClick={handleToggleLanguage}
+                  >
+                    <span className="pr-header-actions pr-header-lang-inner">
+                      <Icon24GlobeOutline />
+                      <span>{t('languageToggle')}</span>
+                    </span>
+                  </PanelHeaderButton>
+                }
                 after={
-                  <div className="pr-header-actions">
-                    <PanelHeaderButton
-                      aria-label={t('languageToggleTitle')}
-                      title={t('languageToggleTitle')}
-                      onClick={handleToggleLanguage}
-                    >
-                      <span className="pr-header-actions pr-header-lang-inner">
-                        <Icon24GlobeOutline />
-                        <span>{t('languageToggle')}</span>
-                      </span>
-                    </PanelHeaderButton>
-                    <PanelHeaderButton
-                      aria-label={t('helpButton')}
-                      title={t('tooltipHelp')}
-                      onClick={() => setActiveModal('help')}
-                    >
-                      <Icon24HelpOutline />
-                    </PanelHeaderButton>
-                  </div>
+                  <PanelHeaderButton
+                    aria-label={t('helpButton')}
+                    title={t('tooltipHelp')}
+                    onClick={() => setActiveModal('help')}
+                  >
+                    <Icon24HelpOutline />
+                  </PanelHeaderButton>
                 }
               >
                 <span className="pr-app-title">{t('appTitle')}</span>
@@ -1029,72 +1144,74 @@ function PhotoRatingWorkspace({
                     </Group>
                   )}
 
-                  <TargetBar
-                    target={activeTarget}
-                    disabled={isBusy}
-                    isMobile={isMobile}
-                    onOpenPicker={() => setActiveModal('target_picker')}
-                  />
+                  <div ref={controlsAnchorRef}>
+                    <TargetBar
+                      target={activeTarget}
+                      disabled={isBusy}
+                      isMobile={isMobile}
+                      onOpenPicker={() => setActiveModal('target_picker')}
+                    />
 
-                  <ScopeAndRankingBar
-                    target={activeTarget}
-                    albums={albums}
-                    albumsLoading={albumsLoading}
-                    selectedAlbumId={selectedAlbumId}
-                    rankingMetric={rankingMetric}
-                    topN={topN}
-                    serviceAlbums={serviceAlbums}
-                    preScanFilter={preScanFilter}
-                    busy={isBusy}
-                    isAndroid={isAndroid}
-                    onSelectAlbum={(aid) => {
-                      const store = useRatingStore.getState();
-                      store.setSelectedAlbumId(aid);
-                      if (store.activeTarget) {
-                        const key = buildRatingCacheKey({
-                          ownerId: store.activeTarget.ownerId,
-                          albumId: aid,
-                          serviceAlbums: store.serviceAlbums,
-                          metric: store.rankingMetric,
-                          topN: store.topN,
-                          preScanFilter: store.preScanFilter,
+                    <ScopeAndRankingBar
+                      target={activeTarget}
+                      albums={albums}
+                      albumsLoading={albumsLoading}
+                      selectedAlbumId={selectedAlbumId}
+                      rankingMetric={rankingMetric}
+                      topN={topN}
+                      serviceAlbums={serviceAlbums}
+                      preScanFilter={preScanFilter}
+                      busy={isBusy}
+                      isAndroid={isAndroid}
+                      onSelectAlbum={(aid) => {
+                        const store = useRatingStore.getState();
+                        store.setSelectedAlbumId(aid);
+                        if (store.activeTarget) {
+                          const key = buildRatingCacheKey({
+                            ownerId: store.activeTarget.ownerId,
+                            albumId: aid,
+                            serviceAlbums: store.serviceAlbums,
+                            metric: store.rankingMetric,
+                            topN: store.topN,
+                            preScanFilter: store.preScanFilter,
+                          });
+                          store.setResultSnapshot(store.getCachedResult(key));
+                        }
+                      }}
+                      onRefreshAlbums={() => {
+                        if (activeTarget) {
+                          void loadAlbumsForTarget(activeTarget, true);
+                        }
+                      }}
+                      onChangeMetric={(metric) => {
+                        useRatingStore.getState().setRankingMetric(metric);
+                        persistPrefPatch({ rankingMetric: metric });
+                      }}
+                      onChangeTopN={(nextTopN) => {
+                        useRatingStore.getState().setTopN(nextTopN);
+                        persistPrefPatch({ topN: nextTopN });
+                      }}
+                      onChangeServiceAlbums={(patch) => {
+                        useRatingStore.getState().setServiceAlbums(patch);
+                        persistPrefPatch({
+                          serviceAlbums: {
+                            ...useRatingStore.getState().serviceAlbums,
+                            ...patch,
+                          },
                         });
-                        store.setResultSnapshot(store.getCachedResult(key));
-                      }
-                    }}
-                    onRefreshAlbums={() => {
-                      if (activeTarget) {
-                        void loadAlbumsForTarget(activeTarget, true);
-                      }
-                    }}
-                    onChangeMetric={(metric) => {
-                      useRatingStore.getState().setRankingMetric(metric);
-                      persistPrefPatch({ rankingMetric: metric });
-                    }}
-                    onChangeTopN={(nextTopN) => {
-                      useRatingStore.getState().setTopN(nextTopN);
-                      persistPrefPatch({ topN: nextTopN });
-                    }}
-                    onChangeServiceAlbums={(patch) => {
-                      useRatingStore.getState().setServiceAlbums(patch);
-                      persistPrefPatch({
-                        serviceAlbums: {
-                          ...useRatingStore.getState().serviceAlbums,
-                          ...patch,
-                        },
-                      });
-                    }}
-                    onChangePreScanFilter={(patch) => {
-                      useRatingStore.getState().setPreScanFilter(patch);
-                      persistPrefPatch({
-                        preScanFilter: {
-                          ...useRatingStore.getState().preScanFilter,
-                          ...patch,
-                        },
-                      });
-                    }}
-                    onBuildRating={() => void executeScan()}
-                  />
+                      }}
+                      onChangePreScanFilter={(patch) => {
+                        useRatingStore.getState().setPreScanFilter(patch);
+                        persistPrefPatch({
+                          preScanFilter: {
+                            ...useRatingStore.getState().preScanFilter,
+                            ...patch,
+                          },
+                        });
+                      }}
+                      onBuildRating={() => void executeScan()}
+                    />
+                  </div>
 
                   <TaskProgressCard
                     snapshot={taskSnapshot}
@@ -1158,10 +1275,48 @@ function PhotoRatingWorkspace({
                     totalPages={paginated.totalPages}
                     onChangePage={(p) => useRatingStore.getState().setCurrentPage(p)}
                   />
+
+                  {filteredAndSortedPhotos.length > 0 && (showScrollTop || savedScrollY !== null) && (
+                    <div
+                      className="pr-scroll-top-dock"
+                      style={{
+                        bottom: `${bottomBarHeight + 8}px`,
+                      }}
+                    >
+                      {showScrollTop ? (
+                        <Button
+                          size="s"
+                          mode="secondary"
+                          className="pr-scroll-top-btn"
+                          aria-label={t('tooltipScrollTop')}
+                          title={t('tooltipScrollTop')}
+                          before={<Icon20ArrowUpOutline />}
+                          onClick={handleScrollToTop}
+                        >
+                          {t('scrollTopBtn')}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="s"
+                          mode="secondary"
+                          className="pr-scroll-top-btn"
+                          aria-label={t('tooltipScrollBack')}
+                          title={t('tooltipScrollBack')}
+                          before={<Icon20ArrowDownOutline />}
+                          onClick={handleScrollBack}
+                        >
+                          {t('scrollBackBtn')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
 
-              <Group className={`pr-footer-group${showBottomBar ? ' pr-footer-group--with-bar' : ''}`}>
+              <Group
+                className={`pr-footer-group${showBottomBar ? ' pr-footer-group--with-bar' : ''}`}
+                style={showBottomBar ? { marginBottom: bottomBarHeight + 16 } : undefined}
+              >
                 <AppFooter
                   isMock={bridge.isMock}
                   canFavorite={engagementCaps.canFavorite}
@@ -1181,6 +1336,9 @@ function PhotoRatingWorkspace({
                 selectedCount={selectedPhotosInOrder.length}
                 busy={isBusy}
                 storyGenerating={storyGenerating}
+                isMobile={isMobile}
+                isAndroid={isAndroid}
+                barRef={bottomBarRef}
                 onShareStory={() => void handleShareStory()}
                 onExport={() => void handleExport()}
                 onCopyLink={() => void handleCopyLink()}

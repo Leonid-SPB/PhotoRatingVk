@@ -43,7 +43,10 @@ export function pickStoryCollagePhotos(
   return photos.slice(0, APP_CONFIG.STORY_MAX_COLLAGE_PHOTOS);
 }
 
-function getMetricCaptionLabel(metric: RankingMetric, lang: AppLanguage): string {
+function getMetricCaptionLabel(
+  metric: Exclude<RankingMetric, 'date'>,
+  lang: AppLanguage,
+): string {
   if (lang === 'en') {
     switch (metric) {
       case 'engagement':
@@ -54,8 +57,6 @@ function getMetricCaptionLabel(metric: RankingMetric, lang: AppLanguage): string
         return 'by comments';
       case 'reposts':
         return 'by reposts';
-      case 'date':
-        return 'by date';
     }
   }
   switch (metric) {
@@ -67,8 +68,6 @@ function getMetricCaptionLabel(metric: RankingMetric, lang: AppLanguage): string
       return 'по комментариям';
     case 'reposts':
       return 'по репостам';
-    case 'date':
-      return 'по дате';
   }
 }
 
@@ -119,10 +118,13 @@ export function buildStoryCaption(params: {
   lang: AppLanguage;
   now?: Date;
 }): string {
-  const parts: string[] = [
-    params.lang === 'en' ? 'Best photos' : 'Лучшие фото',
-    getMetricCaptionLabel(params.metric, params.lang),
-  ];
+  const parts: string[] =
+    params.metric === 'date'
+      ? [params.lang === 'en' ? 'Latest photos' : 'Последние фото']
+      : [
+          params.lang === 'en' ? 'Best photos' : 'Лучшие фото',
+          getMetricCaptionLabel(params.metric, params.lang),
+        ];
 
   const dateLabel = formatStoryDateRange(params.preScanFilter, params.lang, params.now);
   if (dateLabel) {

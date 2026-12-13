@@ -107,5 +107,27 @@ describe('storyCardGenerator', () => {
         now: fixedNow,
       }),
     ).toBe('Best photos · by comments · 2024-03-01 — 2024-06-30 · Wall Photos');
+
+    expect(
+      buildStoryCaption({
+        albumId: 'all',
+        albumTitle: 'All albums',
+        metric: 'date',
+        preScanFilter: { dateFrom: null, dateTo: null },
+        lang: 'en',
+        now: fixedNow,
+      }),
+    ).toBe('Latest photos');
+
+    expect(
+      buildStoryCaption({
+        albumId: 101,
+        albumTitle: 'Путешествия',
+        metric: 'date',
+        preScanFilter: { dateFrom: '2025-01-01', dateTo: '2025-12-31' },
+        lang: 'ru',
+        now: fixedNow,
+      }),
+    ).toBe('Последние фото · за прошлый год · Путешествия');
   });
 });
