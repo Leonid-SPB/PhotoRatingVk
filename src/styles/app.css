@@ -26,6 +26,93 @@ body,
   --vkui--size_split_col_padding_horizontal--regular: 8px;
 }
 
+/* Mobile & Android vertical spacing optimization (desktop/vkcom stays untouched) */
+.pr-split-col--mobile .vkuiGroup__host {
+  --vkui_internal--Group_padding_block: 2px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.pr-split-col--mobile .vkuiGroup__host + .vkuiGroup__separatorSibling {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+.pr-split-col--mobile .pr-target-cell {
+  min-height: 44px;
+}
+
+.pr-split-col--mobile .pr-target-cell .vkuiSimpleCell__before {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.pr-split-col--mobile .pr-target-cell .vkuiSimpleCell__middle {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.pr-split-col--mobile .pr-controls-grid .vkuiFormItem__host {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.pr-split-col--mobile .pr-controls-grid .vkuiFormItem__top {
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+
+.pr-split-col--mobile .pr-control-album .pr-inline-row .vkuiIconButton__host {
+  height: 44px;
+  min-height: 44px;
+}
+
+.pr-split-col--mobile .pr-controls-grid .pr-control-cta {
+  padding-top: 8px;
+  padding-bottom: 4px;
+}
+
+.pr-split-col--mobile .pr-options-toggle-row {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.pr-split-col--mobile .pr-prescan-panel {
+  margin-top: 6px;
+}
+
+.pr-split-col--mobile .pr-prescan-panel .vkuiFormItem__host {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.pr-split-col--mobile .pr-prescan-panel .vkuiFormItem__top {
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+
+.pr-split-col--mobile .pr-stats-toolbar {
+  padding-top: 4px !important;
+  padding-bottom: 6px !important;
+  gap: 6px;
+}
+
+.pr-split-col--mobile .pr-filter-chips-bar {
+  padding-top: 0 !important;
+  padding-bottom: 6px !important;
+}
+
+.pr-split-col--mobile .pr-selection-bar {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  gap: 6px;
+}
+
+.pr-split-col--mobile .pr-photo-grid {
+  padding-top: 6px;
+  padding-bottom: 8px;
+}
+
 .vkuiPanel__in {
   height: auto !important;
   min-height: 100vh;

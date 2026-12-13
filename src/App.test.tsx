@@ -117,7 +117,7 @@ describe('App end-to-end flows', () => {
       '',
     );
     const bridge = createMockVkBridge(100001);
-    render(<App launchParams={androidParams} bridge={bridge} />);
+    const { container } = render(<App launchParams={androidParams} bridge={bridge} />);
 
     await waitFor(() => {
       expect(screen.getByText('Welcome!')).toBeInTheDocument();
@@ -128,6 +128,28 @@ describe('App end-to-end flows', () => {
       expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument();
     });
     expect(screen.queryByRole('button', { name: 'Select User / Community' })).not.toBeInTheDocument();
+    expect(container.querySelector('.pr-split-col--mobile')).not.toBeNull();
+  });
+
+  it('applies mobile compact spacing class on mobile_web and omits it on desktop_web', async () => {
+    const mobileWebParams = parseLaunchParams('?mock=1&vk_language=en&vk_platform=mobile_web', '');
+    const { container: mobileContainer, unmount } = render(
+      <App launchParams={mobileWebParams} bridge={createMockVkBridge(100001)} />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Welcome!')).toBeInTheDocument();
+    });
+    expect(mobileContainer.querySelector('.pr-split-col--mobile')).not.toBeNull();
+    unmount();
+
+    const desktopParams = parseLaunchParams('?mock=1&vk_language=en&vk_platform=desktop_web', '');
+    const { container: desktopContainer } = render(
+      <App launchParams={desktopParams} bridge={createMockVkBridge(100001)} />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Welcome!')).toBeInTheDocument();
+    });
+    expect(desktopContainer.querySelector('.pr-split-col--mobile')).toBeNull();
   });
 
   it('shows Top and Return scroll navigation helpers when scrolled down in rated results', async () => {

@@ -1037,7 +1037,10 @@ function PhotoRatingWorkspace({
   return (
     <>
       <SplitLayout modal={modal}>
-        <SplitCol className="pr-split-col" autoSpaced>
+        <SplitCol
+          className={`pr-split-col${isMobile ? ' pr-split-col--mobile' : ''}`}
+          autoSpaced
+        >
           <View activePanel="main">
             <Panel id="main">
               <PanelHeader
