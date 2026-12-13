@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Banner, Button, Div, Footnote, Group, Input } from '@vkontakte/vkui';
-import { Icon16Cancel, Icon20SlidersOutline, Icon20SortOutline } from '@vkontakte/icons';
+import { Icon16Cancel, Icon20SlidersOutline } from '@vkontakte/icons';
 import { APP_CONFIG } from '../../config/constants';
 import type { PostScanFilter, RankingMetric, RatingResultSnapshot } from '../../domain/types';
 import { countActivePostScanFilters } from '../../domain/ranking';
@@ -11,14 +11,12 @@ interface StatsAndToolbarProps {
   shownCount: number;
   selectedCount: number;
   displayMetric: RankingMetric;
-  reverseOrder: boolean;
   postScanFilter: PostScanFilter;
   busy: boolean;
   isAndroid?: boolean;
   onChangeMinThreshold: (value: number | null) => void;
   onChangeFilter: (patch: Partial<PostScanFilter>) => void;
   onResetFilters: () => void;
-  onToggleReverse: () => void;
   onOpenFilters: () => void;
   onRescanGlobal: () => void;
   onSelectTop10: () => void;
@@ -32,14 +30,12 @@ export function StatsAndToolbar({
   shownCount,
   selectedCount,
   displayMetric,
-  reverseOrder,
   postScanFilter,
   busy,
   isAndroid = false,
   onChangeMinThreshold,
   onChangeFilter,
   onResetFilters,
-  onToggleReverse,
   onOpenFilters,
   onRescanGlobal,
   onSelectTop10,
@@ -197,16 +193,6 @@ export function StatsAndToolbar({
           >
             {t('filtersBtn')}
             {activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
-          </Button>
-
-          <Button
-            size="s"
-            mode={reverseOrder ? 'primary' : 'secondary'}
-            before={<Icon20SortOutline />}
-            title={t('tooltipReverseOrder')}
-            onClick={onToggleReverse}
-          >
-            {t('reverseOrderBtn')}
           </Button>
         </div>
       </Div>

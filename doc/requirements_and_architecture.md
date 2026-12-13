@@ -580,11 +580,11 @@ stateDiagram-v2
 - **Active Scan Progress:**
   - `<TaskProgressCard>` with non-jumping fixed button slots (**Pause/Resume** fixed min-width, always-mounted **Stop & Show** / **Stop** on Android, **Cancel**), uniform single-line phase labels (`Counting photos`, `Regular albums`, `Wall photos`, `Profile photos`, `Saved photos`, `Album titles`), indeterminate bar during counting, live spinner, percentage, rated count, and ETA.
 - **Results Workspace:**
-  - **Stats & Filter Bar:** `Scanned / Rated / Shown` badges, inline uncapped **Min Threshold** input (for engagement/likes/comments/reposts), **Filters** button with active-filter count badge & removable filter chips, **Reverse order**, and **Selection Toolbar** (`Top 10`, `Page`, `All` when `> 500`, `Clear`).
+  - **Stats & Filter Bar:** `Scanned / Rated / Shown` badges (single scanned number for completed scans, `scanned / total` only for partial scans; compact single-row layout with short RU label `Всего` on Android), inline compact **Rating ≥** threshold input sized to match the adjacent button height, **Filters** button with active-filter count badge & removable filter chips, and **Selection Toolbar** (`Top 10`, `Page`, `All` when `> 500`, `Clear`).
   - **Responsive Photo Grid:** 2–3 columns on mobile, 4–6 on desktop; each card displays rank + metric badge (top-left) and selection checkbox (top-right); tapping card opens Lightbox (MovePhotosVk frosted radial backdrop; Zoom toolbar buttons omitted on Android in favor of pinch-to-zoom).
-  - **Pagination Bar:** Shown automatically when filtered results exceed 500 photos.
+  - **Pagination Bar & Scroll Navigation:** Pagination shown automatically when filtered results exceed 500 photos; floating **Top** / **Return** sticky pill helper (matching MovePhotosVk) floats above the bottom bar once top controls scroll out of view.
 - **Persistent Bottom Action Bar (`<FixedLayout vertical="bottom">`):**
-  - Displays selection / filtered summary, primary **Story** button, **Export**, **Copy Link**, and **Share** buttons.
+  - Displays selection / filtered summary and buttons ordered **Story** (primary), **Share**, **Link**, **Export**: single row on Desktop (`desktop_web`), fixed 2 rows on Mobile (`mobile_web` / `ios`), and fixed 3 rows on Android (`mobile_android` / `mobile_android_messenger`: count, **Story + Share** centered, **Link + Export** centered).
 - **Clean Footer (No Cross-Promo):**
   - `© Leonid Azarenkov` (`https://vk.ru/id105876`) · `v3.0.x` · Help · Support (`https://vk.ru/club45558877`) · native VK Favorite / Recommend / Share actions.
 

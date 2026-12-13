@@ -90,7 +90,6 @@ export interface RatingWorkspaceState {
   sessionCache: Record<string, RatingResultSnapshot>;
 
   displayMetric: RankingMetric;
-  reverseOrder: boolean;
   postScanFilter: PostScanFilter;
   currentPage: number;
 
@@ -128,7 +127,6 @@ export interface RatingWorkspaceState {
   clearSessionCacheForOwner: (ownerId: number) => void;
 
   setDisplayMetric: (metric: RankingMetric) => void;
-  setReverseOrder: (reverse: boolean) => void;
   setPostScanFilter: (patch: Partial<PostScanFilter>) => void;
   resetPostScanFilter: () => void;
   setCurrentPage: (page: number) => void;
@@ -175,7 +173,6 @@ function createInitialState() {
     sessionCache: {} as Record<string, RatingResultSnapshot>,
 
     displayMetric: 'engagement' as RankingMetric,
-    reverseOrder: false,
     postScanFilter: { ...DEFAULT_POST_SCAN_FILTER },
     currentPage: 1,
 
@@ -307,7 +304,6 @@ export const useRatingStore = create<RatingWorkspaceState>((set, get) => ({
       return {
         resultSnapshot,
         displayMetric: resultSnapshot ? resultSnapshot.metric : state.displayMetric,
-        reverseOrder: false,
         postScanFilter: {
           ...DEFAULT_POST_SCAN_FILTER,
           minLikes: state.preferences.postScanFilter.minLikes,
@@ -340,7 +336,6 @@ export const useRatingStore = create<RatingWorkspaceState>((set, get) => ({
     }),
 
   setDisplayMetric: (displayMetric) => set({ displayMetric, currentPage: 1 }),
-  setReverseOrder: (reverseOrder) => set({ reverseOrder, currentPage: 1 }),
 
   setPostScanFilter: (patch) =>
     set((state) => ({

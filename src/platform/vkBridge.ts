@@ -324,10 +324,7 @@ function createRealVkBridge(): VkBridgeAdapter {
 }
 
 export function createVkBridgeAdapter(launchParams: LaunchParams): VkBridgeAdapter {
-  const useMock =
-    launchParams.isMockForced || (import.meta.env.DEV && !launchParams.isEmbeddedInVk);
-
-  if (useMock) {
+  if (import.meta.env.DEV && (launchParams.isMockForced || !launchParams.isEmbeddedInVk)) {
     return createMockVkBridge(launchParams.vkUserId ?? 100001);
   }
   return createRealVkBridge();

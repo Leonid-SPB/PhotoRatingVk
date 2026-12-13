@@ -189,7 +189,6 @@ function PhotoRatingWorkspace({
   const preScanFilter = useRatingStore((s) => s.preScanFilter);
   const resultSnapshot = useRatingStore((s) => s.resultSnapshot);
   const displayMetric = useRatingStore((s) => s.displayMetric);
-  const reverseOrder = useRatingStore((s) => s.reverseOrder);
   const postScanFilter = useRatingStore((s) => s.postScanFilter);
   const currentPage = useRatingStore((s) => s.currentPage);
   const selectedPhotoKeys = useRatingStore((s) => s.selectedPhotoKeys);
@@ -628,8 +627,8 @@ function PhotoRatingWorkspace({
   const filteredAndSortedPhotos = useMemo(() => {
     if (!resultSnapshot) return [];
     const filtered = applyPostScanFilters(resultSnapshot.photos, postScanFilter);
-    return rankAndTrimPhotos(filtered, displayMetric, 'all', reverseOrder);
-  }, [resultSnapshot, postScanFilter, displayMetric, reverseOrder]);
+    return rankAndTrimPhotos(filtered, displayMetric, 'all');
+  }, [resultSnapshot, postScanFilter, displayMetric]);
 
   const paginated = useMemo(
     () => paginatePhotos(filteredAndSortedPhotos, currentPage, APP_CONFIG.PHOTOS_PER_PAGE),
@@ -928,7 +927,6 @@ function PhotoRatingWorkspace({
     selectedAlbumId,
     currentPage,
     displayMetric,
-    reverseOrder,
     postScanFilter,
   ]);
 
@@ -1228,16 +1226,12 @@ function PhotoRatingWorkspace({
                       shownCount={filteredAndSortedPhotos.length}
                       selectedCount={selectedPhotoKeys.length}
                       displayMetric={displayMetric}
-                      reverseOrder={reverseOrder}
                       postScanFilter={postScanFilter}
                       busy={isBusy}
                       isAndroid={isAndroid}
                       onChangeMinThreshold={handleMinThresholdChange}
                       onChangeFilter={handlePostScanFilterChange}
                       onResetFilters={handleResetPostScanFilter}
-                      onToggleReverse={() =>
-                        useRatingStore.getState().setReverseOrder(!reverseOrder)
-                      }
                       onOpenFilters={() => setActiveModal('filters')}
                       onRescanGlobal={() => void executeScan({ metric: displayMetric })}
                       onSelectTop10={() =>

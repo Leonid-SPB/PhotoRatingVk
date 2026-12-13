@@ -92,7 +92,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Выберите метрику рейтинга (по умолчанию — вовлечённость) и лимит (от 50 до 10 000 или Все).',
           'При необходимости раскройте «Дополнительные параметры», чтобы включить/отключить Стену, Профиль, Сохранённые или задать даты.',
           'Нажмите «Рейтинг!». На больших сообществах можно поставить сканирование на Паузу или нажать «Стоп и показать» («Стоп» на Android), чтобы сразу увидеть собранный топ.',
-          'После сканирования используйте порог, кнопку «Фильтры» (поиск в описании, пороги, даты, альбом) или «Обратный порядок» без повторных запросов к VK.',
+          'После сканирования используйте поле «Рейтинг ≥» или кнопку «Фильтры» (поиск в описании, пороги, даты, альбом) без повторных запросов к VK.',
         ],
       },
       {
@@ -175,7 +175,7 @@ export const HELP_CONTENT: Record<AppLanguage, HelpGuide> = {
           'Select your ranking metric (Engagement by default) and Top-N limit (50 up to 10,000, or All).',
           'Optionally expand "Additional parameters" to toggle Wall/Profile/Saved or choose a date range.',
           'Click "Build Rating!". On large communities you can Pause/Resume or click "Stop & Show" ("Stop" on Android) to view partial top results immediately.',
-          'After scanning, refine results locally with the min threshold, "Filters" modal (caption search, thresholds, dates, album), or "Reverse order".',
+          'After scanning, refine results locally with the "Rating ≥" input or "Filters" modal (caption search, thresholds, dates, album).',
         ],
       },
       {

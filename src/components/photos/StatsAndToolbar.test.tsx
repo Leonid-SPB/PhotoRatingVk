@@ -36,7 +36,6 @@ function renderToolbar(
         shownCount={500}
         selectedCount={0}
         displayMetric="engagement"
-        reverseOrder={false}
         postScanFilter={{
           minLikes: null,
           minComments: null,
@@ -52,7 +51,6 @@ function renderToolbar(
         onChangeMinThreshold={vi.fn()}
         onChangeFilter={vi.fn()}
         onResetFilters={vi.fn()}
-        onToggleReverse={vi.fn()}
         onOpenFilters={vi.fn()}
         onRescanGlobal={vi.fn()}
         onSelectTop10={vi.fn()}
